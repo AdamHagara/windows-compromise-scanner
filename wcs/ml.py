@@ -1,0 +1,108 @@
+"""Compromise model: gradient-boosted trees, evaluated in pure Python (no numpy/scikit-learn at runtime).
+
+The model file (wcs/data/model.json) is produced by training/train.py. It holds the feature names, the
+trees and the decision threshold. Every tree node is [feature, threshold, left, right, missing_left];
+a leaf is [-1, 0, 0, 0, value]. Score = sigmoid(baseline + sum of leaf values).
+"""
+from __future__ import annotations
+
+import json
+import math
+from functools import lru_cache
+from pathlib import Path
+
+from .features import FEATURE_NAMES, aggregate
+
+MODEL_PATH = Path(__file__).parent / "data" / "model.json"
+
+
+@lru_cache(maxsize=1)
+def load_model(path: str | None = None) -> dict:
+    m = json.loads(Path(path or MODEL_PATH).read_text(encoding="utf-8"))
+    if m.get("format") != "wcs-gbt-1":
+        raise ValueError("unknown model format")
+    if m["features"] != FEATURE_NAMES:
+        raise ValueError("model was trained with a different feature set; retrain it")
+    return m
+
+
+def context(m) -> dict:
+    return {"common_rules": set(m.get("common_rules", [])),
+            "common_pairs": set(m["common_pairs"]) if m.get("common_pairs") is not None else None}
+
+
+def _tree(t, x) -> float:
+    i = 0
+    while True:
+        f, thr, left, right, extra = t[i]
+        if f < 0:
+            return extra
+        v = x[f]
+        if v != v:  # NaN
+            i = left if extra else right
+        else:
+            i = left if v <= thr else right
+
+
+def raw_score(x, model=None) -> float:
+    m = model or load_model()
+    return m["baseline"] + sum(_tree(t, x) for t in m["trees"])
+
+
+def probability(x, model=None) -> float:
+    return 1.0 / (1.0 + math.exp(-raw_score(x, model)))
+
+
+def contributions(x, model=None, top=8):
+    """Rough per-feature attribution: change in raw score along each tree's decision path (Saabas)."""
+    m = model or load_model()
+    contrib = [0.0] * len(x)
+    for t in m["trees"]:
+        # expected value of a node = mean of its leaves (unweighted, good enough for ranking)
+        exp = {}
+
+        def ev(i):
+            if i in exp:
+                return exp[i]
+            f, thr, left, right, extra = t[i]
+            exp[i] = extra if f < 0 else (ev(left) + ev(right)) / 2
+            return exp[i]
+
+        i = 0
+        while True:
+            f, thr, left, right, extra = t[i]
+            if f < 0:
+                break
+            nxt = left if (x[f] <= thr) else right
+            contrib[f] += ev(nxt) - ev(i)
+            i = nxt
+    names = m["features"]
+    ranked = sorted(((names[i], x[i], c) for i, c in enumerate(contrib) if abs(c) > 1e-6),
+                    key=lambda z: -abs(z[2]))
+    return ranked[:top]
+
+
+def assess(records, model=None) -> dict:
+    """Model verdict for all records of one machine."""
+    m = model or load_model()
+    x = aggregate(records, context(m))
+    p = probability(x, m)
+    t_unclear = m["threshold"]
+    t_comp = m.get("threshold_compromised", t_unclear)
+    if p >= t_comp:
+        verdict = "COMPROMISED"
+    elif p >= t_unclear:
+        verdict = "UNCLEAR"
+    else:
+        verdict = "NO SIGNS OF COMPROMISE"
+    return {"probability": p, "threshold": t_unclear, "threshold_compromised": t_comp, "verdict": verdict,
+            "compromised": verdict == "COMPROMISED", "top_features": contributions(x, m)}
+
+
+VERDICT_TEXT = {
+    "COMPROMISED": "The model scores this machine above every clean machine it was validated on. Treat it as "
+                   "compromised until the findings are explained.",
+    "UNCLEAR": "Some signs that also occur on clean machines (software installs, admin work). Review the findings; "
+               "this is not a statement that the machine is compromised.",
+    "NO SIGNS OF COMPROMISE": "The model found no pattern typical of an attack. Depends on log coverage.",
+}
