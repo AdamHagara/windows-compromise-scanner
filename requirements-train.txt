@@ -1,0 +1,4 @@
+scikit-learn>=1.5   # training only
+numpy
+pandas
+zipfile-zstd        # Splunk attack_data archive
