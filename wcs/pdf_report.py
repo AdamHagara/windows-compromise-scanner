@@ -103,12 +103,42 @@ def _sev_style(s):
     return FontFace(color=RED, emphasis="BOLD") if s == "critical" else None
 
 
+# Bands of the 0-100 suspicion score. The model verdicts stay at 50 (UNCLEAR) and 90 (COMPROMISED).
+BANDS = [
+    (90, "Compromised", "Above every clean machine seen in validation. Treat this computer as compromised "
+                        "until the findings are explained."),
+    (70, "Highly suspicious", "Close to the scores of real attacks. Go through the critical and high findings "
+                              "now."),
+    (50, "Suspicious", "Signs that also occur on clean machines, such as software installs and admin work. "
+                       "Review the findings."),
+    (30, "Low suspicion", "A few signs that are common on clean machines. Check the findings only if something "
+                          "looks unfamiliar."),
+    (0, "No signs of compromise", "No pattern typical of an attack. This depends on log coverage; see Missing "
+                                  "logs below."),
+]
+
+
+def band(score: float) -> tuple[str, str]:
+    """(name, advice) for a suspicion score."""
+    for lo, name, text in BANDS:
+        if score >= lo:
+            return name, text
+    return BANDS[-1][1], BANDS[-1][2]
+
+
+def score_text(m: dict) -> str:
+    """Suspicion score 0-100 (wcs.ml.display_score): 50 = review, 90 = compromised. Not a probability."""
+    return f"{int(m['score'])}/100"   # rounded down, so the shown number never crosses a band edge
+
+
 def _verdict(res):
+    """(headline, lead text, red?)"""
     if res.model:
-        from .ml import VERDICT_TEXT
         m = res.model
-        return (MODEL_VERDICT.get(m["verdict"], m["verdict"].capitalize()), VERDICT_TEXT.get(m["verdict"], ""),
-                m["verdict"] == "COMPROMISED")
+        label, advice = band(m["score"])
+        lead = (f"Suspicion score {score_text(m)}. Bands: 0-29 no signs, 30-49 low, 50-69 suspicious, "
+                f"70-89 highly suspicious, 90-100 compromised. The score is not a probability. {advice}")
+        return f"{label}: {score_text(m)}", lead, m["score"] >= 90
     v, why = res.verdict()
     return v.capitalize(), why, v == "COMPROMISED"
 
@@ -196,9 +226,6 @@ def to_pdf(res, max_groups: int = 150, max_examples: int = 3) -> bytes:
             ("Rules", f"{len(groups)} of {len(RULES) + res.sigma_rules:,} matched "
                       f"({n_builtin} built-in, {n_sigma} Sigma)")]
     if res.model:
-        m = res.model
-        rows.append(("Model score", f"{m['probability']:.4f}. Unclear from {m['threshold']:.3f}, "
-                                    f"compromised from {m['threshold_compromised']:.3f}."))
         v, why = res.verdict()
         rows.append(("Rules alone", f"{v.capitalize()}. {why} Rule verdicts are not calibrated and often "
                                     "flag clean machines."))

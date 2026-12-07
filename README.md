@@ -10,12 +10,13 @@ Experimental. Built to avoid false alarms on clean machines, at the cost of miss
 
 1. Download `WCS.exe` from [Releases](https://github.com/AdamHagara/windows-compromise-scanner/releases/latest).
    Nothing else is needed; it works offline.
-2. Double-click it and allow the administrator prompt. It exports the event logs (read-only), scans them and
-   writes `WCS_report_<computer>_<time>.pdf` next to `WCS.exe`, then opens it.
+2. Double-click it, allow the administrator prompt and click Start. It exports the event logs (read-only),
+   scans them and writes `WCS_report_<computer>_<time>.pdf` next to `WCS.exe`, then opens it.
 
 Windows SmartScreen may warn because the file is not signed: "More info", then "Run anyway".
 Options: `WCS.exe --days 30` (recent events only), `WCS.exe D:\logs --out D:\report` (scan saved .evtx
-files or collector ZIPs, and also write JSON, HTML and Markdown). `WCS.exe --help` lists the rest.
+files or collector ZIPs, and also write JSON, HTML and Markdown). With arguments it runs in the console (`WCS.exe --cli` scans this computer without the window);
+`WCS.exe --help` lists the rest.
 
 ## From source
 
