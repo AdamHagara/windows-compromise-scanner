@@ -1,0 +1,81 @@
+# Builds WCS.exe on Windows. On a tag v* it attaches the exe to a GitHub Release.
+# Manual run (Actions > Release > Run workflow): builds and keeps the exe as a workflow artifact only.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  # SigmaHQ commit the model was trained with; change both together.
+  SIGMA_COMMIT: 76e3698604b4a183c12c8f358bd106b099cc4fda
+
+jobs:
+  windows-exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt "pyinstaller==6.*"
+
+      - name: Fetch Sigma rules (pinned commit)
+        shell: bash
+        run: |
+          git init -q sigma
+          git -C sigma fetch -q --depth 1 https://github.com/SigmaHQ/sigma.git "$SIGMA_COMMIT"
+          git -C sigma checkout -q FETCH_HEAD
+
+      - name: Build Sigma cache and third-party notices
+        run: python packaging/build_assets.py sigma ${{ env.SIGMA_COMMIT }}
+
+      - name: Tests
+        run: python -m pytest -q
+
+      - name: Build WCS.exe
+        run: pyinstaller --noconfirm --clean packaging/wcs.spec
+
+      - name: Smoke test (scan this runner)
+        shell: pwsh
+        run: |
+          dist\WCS.exe --version
+          dist\WCS.exe --days 1 --no-open --out smoke
+          if (-not (Get-ChildItem smoke\WCS_report_*.pdf)) { throw "no PDF written" }
+        continue-on-error: true
+
+      - name: Checksum
+        shell: pwsh
+        run: |
+          $h = (Get-FileHash dist\WCS.exe -Algorithm SHA256).Hash.ToLower()
+          "$h  WCS.exe" | Out-File -Encoding ascii dist\WCS.exe.sha256
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WCS-windows
+          path: |
+            dist/WCS.exe
+            dist/WCS.exe.sha256
+            THIRD_PARTY_NOTICES.txt
+            smoke/
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/WCS.exe dist/WCS.exe.sha256 THIRD_PARTY_NOTICES.txt --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/WCS.exe dist/WCS.exe.sha256 THIRD_PARTY_NOTICES.txt \
+              --title "Windows Compromise Scanner $GITHUB_REF_NAME" --generate-notes
+          fi
