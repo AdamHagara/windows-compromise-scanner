@@ -192,3 +192,27 @@ machines: 1 of 8 COMPROMISED (win11-client-2023, Avast installer + Process Explo
 4. Add COMISET + VM hard negatives; re-compute thresholds by machine count.
 5. Prototype chain-level model on Sysmon 1 / 4688 data; compare "attack in clean logs" AUC with v1.
 6. Command-line n-gram model as an input to step 5.
+
+---
+
+## 5. General ML best practice for our tabular GBT model
+
+Sources: TabArena living benchmark (arXiv 2506.16791, 2025-2026, https://arxiv.org/html/2506.16791v4),
+*Tabular Data: Is Deep Learning all you need?* (arXiv 2402.03970), Confident Learning / cleanlab
+(arXiv 1911.00068), InterpretML EBM (arXiv 1909.09223).
+
+| # | Practice | Status in wcs | Action | Effort |
+|---|---|---|---|---|
+| G1 | Nested, group-aware CV (hold out whole datasets/machines) | done (leave-one-source-out, inner thresholds) | keep; add repeated runs with different seeds and bootstrap CIs **by machine**, so we know if a change is noise | low |
+| G2 | Optimise the metric we ship | trees tuned on log-loss | tune on recall at a fixed clean-FPR (or partial AUC at FPR <= 1 %) inside inner folds; small Optuna search (depth, leaves, learning rate, min samples per leaf, subsampling) | low-medium |
+| G3 | Ensembling | single GBT | bag 5-10 GBTs with different seeds/subsamples and average; optionally add a logistic regression. TabArena: tuning + post-hoc ensembling is what gets models to their best. Inference stays pure Python (more trees) | low |
+| G4 | Learning curves | none | plot clean FPR and attack recall vs number of clean machines / attack datasets; tells us how much COMISET is worth before we spend time | low |
+| G5 | Label-noise audit | known noise (background events in attack recordings) | confident learning (cleanlab) on out-of-fold predictions: list attack recordings the model calls clean with high confidence, inspect, relabel or drop | low |
+| G6 | Explainability check | feature importances | SHAP / permutation importance on held-out folds; any top feature that is a lab artefact goes to adversarial validation (rec. 1) | low |
+| G7 | Strong offline baseline | none | TabPFN v2 (fits our size: < 10 k samples, < 500 features) as a benchmark only; if it is clearly better, distil it into GBT via soft labels. Not shippable (PyTorch) | low-medium |
+| G8 | Glass-box alternative | - | Explainable Boosting Machine: additive per-feature curves, accuracy close to GBT, trivial pure-Python inference, and the report can say *why* (top contributing features). Worth one CV run | medium |
+| G9 | Imbalance | group weights | keep weights; avoid SMOTE / synthetic oversampling of aggregated features (creates impossible hosts) | - |
+| G10 | Calibration | thresholds only | isotonic on out-of-fold scores if we ever show a probability; for verdicts the threshold work (rec. 3) matters more | low |
+
+Recommended order: G1 + G4 first (they make every later comparison trustworthy), then G5, G3, G2, G6;
+G7/G8 as one-off experiments.
