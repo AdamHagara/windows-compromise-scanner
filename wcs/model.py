@@ -77,6 +77,7 @@ class Finding:
     file: str = ""
     record_id: object = None
     evidence: dict = field(default_factory=dict)
+    author: str = ""             # Sigma rule author (the Detection Rule License asks to keep it with matches)
 
     def __post_init__(self):
         out = []

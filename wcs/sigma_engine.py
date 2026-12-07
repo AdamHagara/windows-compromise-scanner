@@ -216,6 +216,7 @@ class CompiledRule:
                                   if t.namespace == "attack" and re.fullmatch(r"t\d{4}(\.\d{3})?", t.name)})
         self.description = (rule.description or "").strip()
         self.status = rule.status.name.lower() if rule.status else ""
+        self.author = (rule.author or "").strip()
         self.trees = [c.parse() for c in rule.detection.parsed_condition]
         self.targets = self._targets(rule.logsource)
         # check that the rule uses only supported features (raises otherwise)
@@ -573,7 +574,7 @@ class SigmaEngine:
                     f"SIGMA:{r.id}", r.title, r.severity, r.techniques,
                     r.description or "Matched a Sigma rule.", "sigma",
                     ev.get("TimeCreated", ""), ev.get("Computer", ""), ev.get("_file", ""),
-                    ev.get("EventRecordID"), _sigma_evidence(ev)))
+                    ev.get("EventRecordID"), _sigma_evidence(ev), r.author))
         return out
 
 
