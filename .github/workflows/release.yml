@@ -47,8 +47,9 @@ jobs:
       - name: Smoke test (scan this runner)
         shell: pwsh
         run: |
-          dist\WCS.exe --version
-          dist\WCS.exe --days 1 --no-open --out smoke
+          # WCS.exe is a window program: wait for it explicitly
+          $p = Start-Process dist\WCS.exe -ArgumentList '--cli','--days','1','--no-open','--out','smoke' -Wait -PassThru -NoNewWindow
+          if ($p.ExitCode -ne 0) { throw "exit code $($p.ExitCode)" }
           if (-not (Get-ChildItem smoke\WCS_report_*.pdf)) { throw "no PDF written" }
         continue-on-error: true
 
