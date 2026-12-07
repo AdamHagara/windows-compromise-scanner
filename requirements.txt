@@ -1,0 +1,4 @@
+evtx==0.17.0        # fast EVTX parser (Rust, pyevtx-rs)
+pySigma==2.4.0      # Sigma rule parsing
+PyYAML>=6
+pytest>=8           # tests only
