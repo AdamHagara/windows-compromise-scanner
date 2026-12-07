@@ -1,0 +1,43 @@
+# Data sources and third-party content
+
+No dataset is included in this repository. The datasets below were downloaded separately and used to
+train and test the model (`wcs/data/model.json`) and to test the rules.
+
+## Training and test data
+
+| Dataset | Author | License | Used as |
+|---|---|---|---|
+| [EVTX-ATTACK-SAMPLES](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES) | Samir Bousseaden | GPL-3.0 | attacks (278 files); rule development |
+| [EVTX-to-MITRE-Attack](https://github.com/mdecrevoisier/EVTX-to-MITRE-Attack) | Michel de Crevoisier | CC0 1.0 | attacks (293 files) |
+| [hayabusa-sample-evtx](https://github.com/Yamato-Security/hayabusa-sample-evtx) (YamatoSecurity and DeepBlueCLI folders) | Yamato Security; DeepBlueCLI samples by Eric Conrad | not stated in the repository | attacks (34 files) |
+| [Security-Datasets](https://github.com/OTRF/Security-Datasets), atomic/windows host data | Open Threat Research Forge (Roberto and Jose Rodriguez) | MIT | attacks (116 recordings) |
+| [attack_data](https://github.com/splunk/attack_data) | Splunk Threat Research Team | Apache-2.0 | attacks (675 recordings, Windows logs under 20 MB) |
+| [atomic-evtx](https://github.com/arniki/atomic-evtx) | arniki | not stated in the repository | attacks (1,064 Atomic Red Team tests) and the clean baseline of the same machine |
+| [evtx-baseline](https://github.com/NextronSystems/evtx-baseline) | Nextron Systems and contributors | Apache-2.0 | clean machines (7) |
+
+Planned, not used in the current model:
+
+| Dataset | Author | License | Citation |
+|---|---|---|---|
+| [COMISET](https://doi.org/10.5281/zenodo.15375145) | Comillas Pontifical University, MIT | CC BY 4.0 | "COMISET: Dataset for the analysis of malicious events in Windows systems", Data in Brief, 2025. Zenodo, doi:10.5281/zenodo.15375145 |
+| [DARPA OpTC](https://github.com/FiveDirections/OpTC-data) | DARPA, Five Directions | public release, Distribution A | Operationally Transparent Cyber (OpTC) data release, DARPA CHASE program |
+
+The model file holds only decision-tree thresholds and leaf values computed from aggregate features, no
+events or text from the datasets.
+
+## Bundled or downloaded at run time
+
+| Content | Source | License | Notes |
+|---|---|---|---|
+| Sigma rules | [SigmaHQ](https://github.com/SigmaHQ/sigma) | [Detection Rule License 1.1](https://github.com/SigmaHQ/Detection-Rule-License) | Not bundled; `scripts/fetch_sigma.sh` downloads them. Reports show the rule title and ID of every Sigma match; the rule file names the author. |
+| MITRE ATT&CK technique and tactic names (`wcs/data/mitre_*`) | [MITRE ATT&CK](https://attack.mitre.org/) | [ATT&CK Terms of Use](https://attack.mitre.org/resources/legal-and-branding/terms-of-use/) | © The MITRE Corporation. This work is reproduced and distributed with the permission of The MITRE Corporation. |
+| Source Sans 3 font (`wcs/data/SourceSans3-latin.woff2`) | Adobe | SIL Open Font License 1.1 | Embedded in the HTML report. |
+
+Python dependencies (evtx, pySigma, PyYAML, scikit-learn for training) keep their own licenses.
+
+## Notes
+
+- EVTX-ATTACK-SAMPLES is GPL-3.0. No files from it are included here; it was used to write and test rules
+  and to train the model.
+- For datasets whose repository states no license, only the data was used locally for training and
+  testing; nothing from them is redistributed.
