@@ -48,9 +48,12 @@ jobs:
         shell: pwsh
         run: |
           # WCS.exe is a window program: wait for it explicitly
-          $p = Start-Process dist\WCS.exe -ArgumentList '--cli','--days','1','--no-open','--out','smoke' -Wait -PassThru -NoNewWindow
+          $p = Start-Process dist\WCS.exe -ArgumentList '--cli','--no-open','--keep-logs','--out','smoke' -Wait -PassThru -NoNewWindow
           if ($p.ExitCode -ne 0) { throw "exit code $($p.ExitCode)" }
           if (-not (Get-ChildItem smoke\WCS_report_*.pdf)) { throw "no PDF written" }
+          # keep the runner's own event logs: a clean Windows machine, useful as negative training data
+          New-Item -ItemType Directory smoke\logs | Out-Null
+          Get-ChildItem "$env:TEMP\wcs_logs_*" -Directory | ForEach-Object { Copy-Item "$($_.FullName)\*" smoke\logs }
         continue-on-error: true
 
       - name: Checksum
