@@ -1,9 +1,11 @@
 """Single-file app entry point (WCS.exe).
 
-Run without arguments: exports the event logs of this machine, scans them and writes a PDF report next to
-the program, then opens it. With paths: scans existing .evtx files, folders or collector ZIPs instead.
+Run without arguments: opens a small window (wcs/gui.py). Start exports the event logs of this machine,
+scans them, writes a PDF report next to the program and opens it. With arguments it runs in the console;
+with paths it scans existing .evtx files, folders or collector ZIPs instead.
 
-  WCS.exe                      scan this computer (asks for administrator rights)
+  WCS.exe                      window; scan this computer (asks for administrator rights)
+  WCS.exe --cli                the same in the console
   WCS.exe D:\\logs WCS_X.zip    scan saved logs
   WCS.exe --days 30 --out D:\\r also write report.json/.html/.md into D:\\r
 """
@@ -23,7 +25,7 @@ from pathlib import Path
 from . import __version__
 
 DATA = Path(__file__).parent / "data"
-SIGMA_CACHE = DATA / "sigma_rules.pkl"
+SIGMA_CACHE = DATA / "sigma_rules.pkl.xz"
 
 
 def _frozen() -> bool:
@@ -44,6 +46,16 @@ def _own_console() -> bool:
     except Exception:
         return False
     return n <= (2 if _frozen() else 1)   # the PyInstaller bootloader shares the console
+
+
+def _attach_console():
+    """WCS.exe is a window program; when started from cmd/PowerShell with arguments, print there."""
+    if sys.platform != "win32" or not _frozen() or sys.stdout is not None:
+        return
+    import ctypes
+    if ctypes.windll.kernel32.AttachConsole(-1):   # ATTACH_PARENT_PROCESS
+        sys.stdout = open("CONOUT$", "w", encoding="utf-8", errors="replace")
+        sys.stderr = sys.stdout
 
 
 def _pause():
@@ -91,12 +103,21 @@ def _open(path: Path):
         pass
 
 
-def run(args) -> int:
+def run(args, say=_say, on_stage=None, on_file=None, result=None) -> int:
+    """Collect (if no paths), scan and write the PDF. say(text) gets the log, on_stage(n, text) the three
+    steps, on_file(i, n, name) scan progress. Fills result["pdf"] and result["res"] when given."""
+    result = {} if result is None else result
+
+    def stage(n, text):
+        say(f"\n[{n}/3] {text} ...")
+        if on_stage:
+            on_stage(n, text)
+
     from .collect import export, is_admin, is_windows
     from .pdf_report import to_pdf
     from .scanner import scan
 
-    _say(f"Windows Compromise Scanner {__version__}")
+    say(f"Windows Compromise Scanner {__version__}")
     t_all = time.time()
     tmp = None
     if args.paths:
@@ -104,38 +125,38 @@ def run(args) -> int:
         host = Path(args.paths[0]).stem
     else:
         if not is_windows():
-            _say("No logs given. Without arguments this program scans the Windows computer it runs on.")
+            say("No logs given. Without arguments this program scans the Windows computer it runs on.")
             return 2
         if not is_admin():   # WCS.exe asks for elevation itself (manifest); this covers `python -m wcs.app`
-            _say("Administrator rights are needed to read the Security and Sysmon logs.\n"
+            say("Administrator rights are needed to read the Security and Sysmon logs.\n"
                  "Right-click WCS.exe and choose 'Run as administrator'.")
             return 1
         host = os.environ.get("COMPUTERNAME") or platform.node() or "host"
         tmp = Path(tempfile.mkdtemp(prefix="wcs_logs_"))
-        _say(f"\n[1/3] Exporting event logs{f' of the last {args.days} days' if args.days else ''} ...")
+        stage(1, f"Exporting event logs{f' of the last {args.days} days' if args.days else ''}")
         t = time.time()
 
         def shown(e):
             st = {"exported": "ok", "not_present": "not on this computer"}.get(e["Status"], e.get("Error") or e["Status"])
-            _say(f"      {e['LogName']}: {st}")
+            say(f"      {e['LogName']}: {st}")
         res_logs = export(tmp, days=args.days, progress=shown)
         if not any(e["Status"] == "exported" for e in res_logs):
-            _say("No event log could be exported.")
+            say("No event log could be exported.")
             return 1
         paths = [str(tmp)]
-        _say(f"      done in {time.time() - t:.0f} s")
+        say(f"      done in {time.time() - t:.0f} s")
 
     try:
-        _say("\n[2/3] Loading rules ...")
+        stage(2, "Loading rules")
         t = time.time()
         eng = None if args.no_sigma else _load_sigma(args.sigma)
         if eng is None and not args.no_sigma:
-            _say("      Sigma rules not found; built-in rules only. The model verdict is skipped, "
+            say("      Sigma rules not found; built-in rules only. The model verdict is skipped, "
                  "because the model needs the Sigma results.")
         else:
-            _say(f"      {len(eng.rules) if eng else 0:,} Sigma rules in {time.time() - t:.1f} s")
+            say(f"      {len(eng.rules) if eng else 0:,} Sigma rules in {time.time() - t:.1f} s")
 
-        _say("\n[3/3] Scanning ...")
+        stage(3, "Scanning")
         t = time.time()
         last = [0.0]
 
@@ -143,16 +164,20 @@ def run(args) -> int:
             now = time.time()
             if now - last[0] > 0.5 or i == n - 1:
                 last[0] = now
-                print(f"\r      file {i + 1} of {n}: {f.name[:50]:50}", end="", flush=True)
+                if on_file:
+                    on_file(i, n, f.name)
+                else:
+                    print(f"\r      file {i + 1} of {n}: {f.name[:50]:50}", end="", flush=True)
 
         res = scan(paths, eng, progress=prog, use_model=eng is not None)
-        _say(f"\n      {res.events:,} events in {time.time() - t:.0f} s")
+        say(f"\n      {res.events:,} events in {time.time() - t:.0f} s")
 
         out = _out_dir(args.out)
         stamp = datetime.now().strftime("%Y%m%d_%H%M")
         safe_host = "".join(c if c.isalnum() or c in "-_" else "_" for c in host)[:40]
         pdf = out / f"WCS_report_{safe_host}_{stamp}.pdf"
         pdf.write_bytes(to_pdf(res))
+        result.update(pdf=pdf, res=res)
         if args.out:
             from .report import to_html, to_json, to_markdown
             (out / "report.json").write_text(to_json(res), encoding="utf-8")
@@ -162,15 +187,16 @@ def run(args) -> int:
         if tmp and not args.keep_logs:
             shutil.rmtree(tmp, ignore_errors=True)
         elif tmp:
-            _say(f"\nExported logs kept in {tmp}")
+            say(f"\nExported logs kept in {tmp}")
 
     if res.model:
-        from .ml import VERDICT_TEXT
-        _say(f"\nResult: {res.model['verdict']}\n{VERDICT_TEXT[res.model['verdict']]}")
+        from .pdf_report import band, score_text
+        name, advice = band(res.model["score"])
+        say(f"\nResult: {name}, suspicion score {score_text(res.model)}\n{advice}")
     else:
         v, why = res.verdict()
-        _say(f"\nResult (rules only): {v}\n{why}")
-    _say(f"\nReport: {pdf}\nTotal time: {time.time() - t_all:.0f} s")
+        say(f"\nResult (rules only): {v}\n{why}")
+    say(f"\nReport: {pdf}\nTotal time: {time.time() - t_all:.0f} s")
     if not args.no_open:
         _open(pdf)
     return 0
@@ -187,7 +213,18 @@ def main(argv=None) -> int:
     p.add_argument("--no-open", action="store_true", help="do not open the PDF")
     p.add_argument("--keep-logs", action="store_true", help="keep the exported logs")
     p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    p.add_argument("--gui", action="store_true", help="show the window (default when started without arguments)")
+    p.add_argument("--cli", action="store_true", help="console only, no window")
+    argv = sys.argv[1:] if argv is None else argv
+    _attach_console()
     args = p.parse_args(argv)
+    if args.gui or (not argv and not args.cli):
+        try:
+            from .gui import main as gui_main
+        except ImportError:   # no tkinter: fall back to the console
+            pass
+        else:
+            return gui_main(args)
     try:
         rc = run(args)
     except KeyboardInterrupt:

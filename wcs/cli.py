@@ -41,8 +41,8 @@ def cmd_scan(args):
     if res.model:
         m = res.model
         from .ml import VERDICT_TEXT
-        print(f"\nVERDICT: {m['verdict']} (model score {m['probability']:.3f}; unclear from "
-              f"{m['threshold']:.3f}, compromised from {m['threshold_compromised']:.3f})\n{VERDICT_TEXT[m['verdict']]}")
+        print(f"\nVERDICT: {m['verdict']} (suspicion score {m['score']:.0f}/100; review from 50, compromised from 90; "
+              f"raw model output {m['probability']:.4f})\n{VERDICT_TEXT[m['verdict']]}")
     print(f"\nRules only (not calibrated, many false alarms on clean machines): {v}\n{why}\nReport: {out}/report.html | report.md | report.json")
 
 
