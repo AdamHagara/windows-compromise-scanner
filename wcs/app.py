@@ -36,18 +36,6 @@ def _say(msg=""):
     print(msg, flush=True)
 
 
-def _own_console() -> bool:
-    """True when started by double-click (the console window closes when we exit)."""
-    if sys.platform != "win32":
-        return False
-    import ctypes
-    try:
-        n = ctypes.windll.kernel32.GetConsoleProcessList((ctypes.c_uint * 8)(), 8)
-    except Exception:
-        return False
-    return n <= (2 if _frozen() else 1)   # the PyInstaller bootloader shares the console
-
-
 def _attach_console():
     """WCS.exe is a window program; when started from cmd/PowerShell with arguments, print there."""
     if sys.platform != "win32" or not _frozen() or sys.stdout is not None:
@@ -56,14 +44,6 @@ def _attach_console():
     if ctypes.windll.kernel32.AttachConsole(-1):   # ATTACH_PARENT_PROCESS
         sys.stdout = open("CONOUT$", "w", encoding="utf-8", errors="replace")
         sys.stderr = sys.stdout
-
-
-def _pause():
-    if _own_console():
-        try:
-            input("\nPress Enter to close.")
-        except EOFError:
-            pass
 
 
 def _out_dir(wanted: str | None) -> Path:
@@ -234,7 +214,6 @@ def main(argv=None) -> int:
         traceback.print_exc()
         _say(f"\nError: {e}")
         rc = 1
-    _pause()
     return rc
 
 
