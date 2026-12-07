@@ -46,6 +46,7 @@ Tested on attack datasets and clean machines the model never saw (6 folds, 2,460
 
 Details: [docs/model.md](docs/model.md) (model, data, results), [docs/rules.md](docs/rules.md) (rules).
 Training: `training/`, see docs/model.md.
+Data sources and licenses: [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md).
 
 Much of the code, rules and documentation was written with an AI assistant (Claude).
 
