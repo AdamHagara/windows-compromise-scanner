@@ -118,18 +118,91 @@ FIELD_ALIASES = {
 LEVEL_MAP = {"informational": "info", "low": "low", "medium": "medium", "high": "high", "critical": "critical"}
 
 
+def _sigma_string_parts(s: SigmaString) -> list:
+    for p in s.s:
+        if not isinstance(p, str) and p not in (SpecialChars.WILDCARD_MULTI, SpecialChars.WILDCARD_SINGLE):
+            raise ValueError("placeholder")
+    return s.s
+
+
 def _sigma_string_regex(s: SigmaString) -> re.Pattern:
     parts = []
-    for p in s.s:
+    for p in _sigma_string_parts(s):
         if isinstance(p, str):
             parts.append(re.escape(p))
         elif p == SpecialChars.WILDCARD_MULTI:
             parts.append(".*")
-        elif p == SpecialChars.WILDCARD_SINGLE:
-            parts.append(".")
         else:
-            raise ValueError("placeholder")
+            parts.append(".")
     return re.compile("^" + "".join(parts) + "$", re.I | re.S)
+
+
+def _lazy(make):
+    """Function that builds its value on the first call (regex compilation is most of the load time)."""
+    box = []
+
+    def get():
+        if not box:
+            box.append(make())
+        return box[0]
+    return get
+
+
+def _simple(v):
+    """(kind, lowercase literal) if v is a SigmaString literal with at most a leading and a trailing '*'."""
+    if not isinstance(v, SigmaString):
+        return None
+    parts = list(v.s)
+    lead = bool(parts) and parts[0] == SpecialChars.WILDCARD_MULTI
+    trail = len(parts) > int(lead) and parts[-1] == SpecialChars.WILDCARD_MULTI
+    mid = parts[int(lead):len(parts) - int(trail)]
+    if not all(isinstance(p, str) for p in mid):
+        return None
+    lit = "".join(mid).lower()
+    if not lit:
+        return None
+    return ("contains" if lead and trail else "startswith" if trail else "endswith" if lead else "eq"), lit
+
+
+def _literals_matcher(items):
+    """Matcher (val, s, low) -> bool for a list of (kind, literal); same result as the regexes of
+    _sigma_string_regex ('$' also matches before a final newline)."""
+    eqs = frozenset(x for k, lit in items if k == "eq" for x in (lit, lit + "\n"))
+    sw = tuple(lit for k, lit in items if k == "startswith")
+    ew = tuple(x for k, lit in items if k == "endswith" for x in (lit, lit + "\n"))
+    cs = tuple(lit for k, lit in items if k == "contains")
+    if len(cs) > 3:
+        rx = _lazy(lambda: re.compile("|".join(re.escape(c) for c in cs), re.S))
+        has = lambda low: rx().search(low) is not None  # noqa: E731
+    else:
+        def has(low):
+            for c in cs:
+                if c in low:
+                    return True
+            return False
+    if not sw and not ew and not cs:
+        return lambda val, s, low: low in eqs
+    if not eqs and not sw and not ew:
+        return lambda val, s, low: has(low)
+
+    def m(val, s, low):
+        if low in eqs:
+            return True
+        if sw and low.startswith(sw):
+            return True
+        if ew and low.endswith(ew):
+            return True
+        return bool(cs) and has(low)
+    return m
+
+
+def _string_matcher(v: SigmaString):
+    """Matcher (val, s, low) -> bool with the semantics of _sigma_string_regex."""
+    simple = _simple(v)
+    if simple:
+        return _literals_matcher([simple])
+    rx = _lazy(lambda: _sigma_string_regex(v))
+    return lambda val, s, low: rx().match(s) is not None
 
 
 class CompiledRule:
@@ -144,11 +217,24 @@ class CompiledRule:
         self.description = (rule.description or "").strip()
         self.status = rule.status.name.lower() if rule.status else ""
         self.trees = [c.parse() for c in rule.detection.parsed_condition]
-        self._cache: dict[int, object] = {}
         self.targets = self._targets(rule.logsource)
-        # precompile regexes (raises if the rule uses something unsupported)
+        # check that the rule uses only supported features (raises otherwise)
         for t in self.trees:
-            self._precompile(t)
+            self._check(t)
+        self._build()
+
+    # Compiled matchers are closures and cannot be pickled; they are rebuilt after loading.
+    def __getstate__(self):
+        d = self.__dict__.copy()
+        d.pop("_fns", None)
+        return d
+
+    def __setstate__(self, d):
+        self.__dict__.update(d)
+        self._build()
+
+    def _build(self):
+        self._fns = [self._node(t) for t in self.trees]
 
     @staticmethod
     def _targets(ls):
@@ -167,38 +253,205 @@ class CompiledRule:
             return ({ch} if ch else None, None)
         return (None, None)
 
-    def _precompile(self, node):
+    def _check(self, node):
         if isinstance(node, (ConditionAND, ConditionOR, ConditionNOT)):
             for a in node.args:
-                self._precompile(a)
+                self._check(a)
         elif isinstance(node, (ConditionFieldEqualsValueExpression, ConditionValueExpression)):
-            self._compile_value(node.value)
+            self._check_value(node.value)
         else:
             raise ValueError(f"unsupported node {type(node).__name__}")
 
-    def _compile_value(self, v):
+    def _check_value(self, v):
         if isinstance(v, SigmaExpansion):
             for x in v.values:
-                self._compile_value(x)
+                self._check_value(x)
             return
         if isinstance(v, SigmaString):
             if v.contains_placeholder():
                 raise ValueError("placeholder")
-            self._cache[id(v)] = _sigma_string_regex(v)
+            _sigma_string_parts(v)
         elif isinstance(v, SigmaRegularExpression):
-            flags = 0
-            for f in getattr(v, "flags", set()) or set():
-                flags |= {"IGNORECASE": re.I, "MULTILINE": re.M, "DOTALL": re.S}.get(f.name, 0)
-            rx = v.regexp
-            if isinstance(rx, SigmaString):
-                rx = rx.original if rx.original is not None else rx.to_plain()
-            self._cache[id(v)] = re.compile(rx, flags)
+            self._regex(v)
         elif isinstance(v, SigmaCIDRExpression):
-            self._cache[id(v)] = ipaddress.ip_network(str(v.cidr), strict=False)
+            ipaddress.ip_network(str(v.cidr), strict=False)
         elif isinstance(v, (SigmaFieldReference, SigmaNumber, SigmaNull, SigmaBool, SigmaExists, SigmaCompareExpression)):
             pass
         else:
             raise ValueError(f"unsupported value {type(v).__name__}")
+
+    @staticmethod
+    def _regex(v: SigmaRegularExpression) -> re.Pattern:
+        flags = 0
+        for f in getattr(v, "flags", set()) or set():
+            flags |= {"IGNORECASE": re.I, "MULTILINE": re.M, "DOTALL": re.S}.get(f.name, 0)
+        rx = v.regexp
+        if isinstance(rx, SigmaString):
+            rx = rx.original if rx.original is not None else rx.to_plain()
+        return re.compile(rx, flags)
+
+    # ---------------------------------------------------------------- compilation to closures
+    # Every node becomes fn(ev, lc) -> bool. lc caches (str(value), str(value).lower()) per field for one event.
+    def _node(self, node):
+        if isinstance(node, (ConditionAND, ConditionOR)):
+            args = node.args
+            fns = []
+            if isinstance(node, ConditionOR):
+                # field: [a, b, c] lists -> one matcher with set / tuple lookups
+                groups: dict = {}
+                rest = []
+                for a in args:
+                    if isinstance(a, ConditionFieldEqualsValueExpression) and _simple(a.value):
+                        groups.setdefault(a.field, []).append(_simple(a.value))
+                    else:
+                        rest.append(a)
+                fns = [self._field_fn(fld, None, _literals_matcher(items)) for fld, items in groups.items()]
+                args = rest
+            fns += [self._node(a) for a in args]
+            if len(fns) == 1:
+                return fns[0]
+            if isinstance(node, ConditionAND):
+                def f_and(ev, lc):
+                    for g in fns:
+                        if not g(ev, lc):
+                            return False
+                    return True
+                return f_and
+
+            def f_or(ev, lc):
+                for g in fns:
+                    if g(ev, lc):
+                        return True
+                return False
+            return f_or
+        if isinstance(node, ConditionNOT):
+            g = self._node(node.args[0])
+            return lambda ev, lc: not g(ev, lc)
+        if isinstance(node, ConditionFieldEqualsValueExpression):
+            return self._field_fn(node.field, node.value)
+        if isinstance(node, ConditionValueExpression):
+            vm = self._value_fn(node.value)
+
+            def f_kw(ev, lc):
+                vals = lc.get("\0")
+                if vals is None:
+                    vals = lc["\0"] = [(val, str(val), str(val).lower()) for k, val in ev.items()
+                                        if not k.startswith("_") and val is not None]
+                for val, s, low in vals:
+                    if vm(val, s, low):
+                        return True
+                return False
+            return f_kw
+        return lambda ev, lc: False
+
+    @staticmethod
+    def _getter(field):
+        alts = (field,) + tuple(FIELD_ALIASES.get(field, ()))
+        if len(alts) == 1:
+            return lambda ev: ev.get(field)
+
+        def get(ev):
+            for a in alts:
+                if a in ev:
+                    return ev[a]
+            return None
+        return get
+
+    def _field_fn(self, field, value, vm=None):
+        get = self._getter(field)
+        if vm is not None:
+            value = None
+        if isinstance(value, SigmaExists):
+            want = value.exists
+            return lambda ev, lc: (get(ev) is not None) == want
+        if isinstance(value, SigmaNull):
+            def f_null(ev, lc):
+                val = get(ev)
+                return val is None or val == ""
+            return f_null
+        if isinstance(value, SigmaFieldReference):
+            other = self._getter(value.field)
+            sw, ew = value.starts_with, value.ends_with
+
+            def f_ref(ev, lc):
+                val = get(ev)
+                if val is None:
+                    return False
+                o = other(ev)
+                if o is None:
+                    return False
+                a, b = str(val).lower(), str(o).lower()
+                if sw:
+                    return a.startswith(b)
+                if ew:
+                    return a.endswith(b)
+                return a == b
+            return f_ref
+        vm = vm or self._value_fn(value)
+
+        def f_field(ev, lc):
+            val = get(ev)
+            if val is None:
+                return False
+            t = lc.get(field)
+            if t is None:
+                s = str(val)
+                t = lc[field] = (s, s.lower())
+            return vm(val, t[0], t[1])
+        return f_field
+
+    def _value_fn(self, value):
+        """Matcher (val, s, low) -> bool, where s = str(val) and low = s.lower()."""
+        if isinstance(value, SigmaExpansion):
+            if all(_simple(x) for x in value.values):
+                return _literals_matcher([_simple(x) for x in value.values])
+            ms = [self._value_fn(x) for x in value.values]
+
+            def m_any(val, s, low):
+                for m in ms:
+                    if m(val, s, low):
+                        return True
+                return False
+            return m_any
+        if isinstance(value, SigmaString):
+            return _string_matcher(value)
+        if isinstance(value, SigmaNumber):
+            n = value.number
+            ns = str(n)
+
+            def m_num(val, s, low):
+                try:
+                    return int(s, 0) == n
+                except ValueError:
+                    return s == ns
+            return m_num
+        if isinstance(value, SigmaRegularExpression):
+            rx = _lazy(lambda: self._regex(value))
+            return lambda val, s, low: rx().search(s) is not None
+        if isinstance(value, SigmaCIDRExpression):
+            net = _lazy(lambda: ipaddress.ip_network(str(value.cidr), strict=False))
+
+            def m_cidr(val, s, low):
+                try:
+                    return ipaddress.ip_address(s) in net()
+                except ValueError:
+                    return False
+            return m_cidr
+        if isinstance(value, SigmaBool):
+            b = str(value.boolean).lower()
+            return lambda val, s, low: low == b
+        if isinstance(value, SigmaCompareExpression):
+            num = value.number.number
+            name = value.op.name if hasattr(value.op, "name") else str(value.op)
+
+            def m_cmp(val, s, low):
+                try:
+                    x = float(val)
+                except (TypeError, ValueError):
+                    return False
+                return {"LT": x < num, "LTE": x <= num, "GT": x > num, "GTE": x >= num}.get(name, False)
+            return m_cmp
+        return lambda val, s, low: False
 
     # ---------------------------------------------------------------- matching
     def applies(self, ev) -> bool:
@@ -209,89 +462,26 @@ class CompiledRule:
             return False
         return True
 
-    def matches(self, ev) -> bool:
-        return any(self._eval(t, ev) for t in self.trees)
-
-    def _eval(self, node, ev) -> bool:
-        if isinstance(node, ConditionAND):
-            return all(self._eval(a, ev) for a in node.args)
-        if isinstance(node, ConditionOR):
-            return any(self._eval(a, ev) for a in node.args)
-        if isinstance(node, ConditionNOT):
-            return not self._eval(node.args[0], ev)
-        if isinstance(node, ConditionFieldEqualsValueExpression):
-            return self._field(ev, node.field, node.value)
-        if isinstance(node, ConditionValueExpression):
-            return any(self._value(val, node.value) for k, val in ev.items()
-                       if not k.startswith("_") and val is not None)
-        return False
-
-    @staticmethod
-    def _get(ev, field):
-        if field in ev:
-            return ev[field]
-        for alt in FIELD_ALIASES.get(field, ()):
-            if alt in ev:
-                return ev[alt]
-        return None
-
-    def _field(self, ev, field, value) -> bool:
-        val = self._get(ev, field)
-        if isinstance(value, SigmaExists):
-            return (val is not None) == value.exists
-        if isinstance(value, SigmaNull):
-            return val is None or val == ""
-        if val is None:
-            return False
-        if isinstance(value, SigmaFieldReference):
-            other = self._get(ev, value.field)
-            if other is None:
-                return False
-            a, b = str(val).lower(), str(other).lower()
-            if value.starts_with:
-                return a.startswith(b)
-            if value.ends_with:
-                return a.endswith(b)
-            return a == b
-        return self._value(val, value)
-
-    def _value(self, val, value) -> bool:
-        if isinstance(value, SigmaExpansion):
-            return any(self._value(val, x) for x in value.values)
-        if isinstance(value, SigmaString):
-            return bool(self._cache[id(value)].match(str(val)))
-        if isinstance(value, SigmaNumber):
-            try:
-                return int(str(val), 0) == value.number
-            except ValueError:
-                return str(val) == str(value.number)
-        if isinstance(value, SigmaRegularExpression):
-            return bool(self._cache[id(value)].search(str(val)))
-        if isinstance(value, SigmaCIDRExpression):
-            try:
-                return ipaddress.ip_address(str(val)) in self._cache[id(value)]
-            except ValueError:
-                return False
-        if isinstance(value, SigmaBool):
-            return str(val).lower() == str(value.boolean).lower()
-        if isinstance(value, SigmaCompareExpression):
-            try:
-                n = float(val)
-            except (TypeError, ValueError):
-                return False
-            num = value.number.number
-            op = value.op
-            name = op.name if hasattr(op, "name") else str(op)
-            return {"LT": n < num, "LTE": n <= num, "GT": n > num, "GTE": n >= num}.get(name, False)
+    def matches(self, ev, lc=None) -> bool:
+        lc = {} if lc is None else lc
+        for f in self._fns:
+            if f(ev, lc):
+                return True
         return False
 
 
 class SigmaEngine:
+    """Loads Sigma rules from a folder of .yml files, or from a cache written by save() (much faster)."""
+
     def __init__(self, rules_dir: str | Path, min_level: str = "low",
                  include_status=("stable", "test", "experimental")):
         from .model import sev_rank
         self.rules: list[CompiledRule] = []
         self.skipped: dict[str, int] = {}
+        if Path(rules_dir).is_file():
+            self.__dict__.update(self._read_cache(rules_dir, min_level))
+            self._index()
+            return
         files = sorted(Path(rules_dir).rglob("*.yml"))
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
@@ -322,7 +512,10 @@ class SigmaEngine:
                         continue
                     cr.path = str(f)
                     self.rules.append(cr)
-        # index by channel for speed
+        self.min_level = min_level
+        self._index()
+
+    def _index(self):
         self.by_channel: dict = {}
         self.any_channel: list[CompiledRule] = []
         for r in self.rules:
@@ -332,17 +525,47 @@ class SigmaEngine:
             else:
                 for c in chans:
                     self.by_channel.setdefault(c, []).append(r)
+        self._by_key: dict = {}   # (Channel, EventID) -> rules that apply, filled on demand
+
+    # ---------------------------------------------------------------- cache
+    CACHE_FORMAT = "wcs-sigma-1"
+
+    def save(self, path: str | Path) -> None:
+        """Write the parsed rules to a pickle file (loads in about a second instead of ~10 s)."""
+        import pickle
+        state = {"format": self.CACHE_FORMAT, "min_level": self.min_level, "rules": self.rules,
+                 "skipped": self.skipped}
+        Path(path).write_bytes(pickle.dumps(state, protocol=pickle.HIGHEST_PROTOCOL))
+
+    def _read_cache(self, path, min_level):
+        import pickle  # only load cache files this program wrote (pickle runs code)
+        state = pickle.loads(Path(path).read_bytes())
+        if state.get("format") != self.CACHE_FORMAT:
+            raise ValueError(f"{path}: not a Sigma rule cache")
+        from .model import sev_rank
+        if sev_rank(state["min_level"]) > sev_rank(min_level):
+            raise ValueError(f"{path}: cache holds only rules of level {state['min_level']} and above")
+        rules = [r for r in state["rules"] if sev_rank(r.severity) >= sev_rank(min_level)]
+        return {"rules": rules, "skipped": state["skipped"], "min_level": min_level}
 
     def _skip(self, why):
         self.skipped[why] = self.skipped.get(why, 0) + 1
 
+    def rules_for(self, channel, eid) -> list[CompiledRule]:
+        key = (channel, eid)
+        rules = self._by_key.get(key)
+        if rules is None:
+            probe = {"Channel": channel, "EventID": eid}
+            rules = [r for r in self.by_channel.get(channel, []) + self.any_channel if r.applies(probe)]
+            self._by_key[key] = rules
+        return rules
+
     def match(self, ev) -> list[Finding]:
         out = []
-        for r in self.by_channel.get(ev["Channel"], []) + self.any_channel:
-            if not r.applies(ev):
-                continue
+        lc: dict = {}
+        for r in self.rules_for(ev["Channel"], ev["EventID"]):
             try:
-                ok = r.matches(ev)
+                ok = r.matches(ev, lc)
             except Exception:
                 ok = False
             if ok:
