@@ -1,0 +1,279 @@
+tactic,file,events,verdict,detected,detected_builtin,detected_sigma,tactic_match,max_severity,top_finding,builtin_rules,sigma_rules
+AutomatedTestingTools,AutomatedTestingTools/Malware/DE_timestomp_and_dll_sideloading_and_RunPersist.evtx,23,COMPROMISED,1,1,1,0,high,Registry persistence key modified,WCS-052;WCS-062,3
+AutomatedTestingTools,AutomatedTestingTools/Malware/rundll32_cmd_schtask.evtx,50,COMPROMISED,1,1,1,0,high,Potentially Suspicious Execution From Parent Process In Public Folder,WCS-041;WCS-047,5
+AutomatedTestingTools,AutomatedTestingTools/Malware/rundll32_hollowing_wermgr_masquerading.evtx,4,SUSPICIOUS,1,1,0,0,high,Process memory accessed from unbacked code,WCS-052,0
+AutomatedTestingTools,AutomatedTestingTools/Malware/sideloading_injection_persistence_run_key.evtx,7,COMPROMISED,1,1,1,0,high,Registry persistence key modified,WCS-052;WCS-062;WCS-070,2
+AutomatedTestingTools,AutomatedTestingTools/Malware/sideloading_uacbypass_rundll32_injection_c2.evtx,18,COMPROMISED,1,1,1,0,high,Renamed system program (masquerading),WCS-040;WCS-050;WCS-061,11
+AutomatedTestingTools,AutomatedTestingTools/PanacheSysmon_vs_AtomicRedTeam01.evtx,565,COMPROMISED,1,1,1,0,critical,Suspicious command: Backups / shadow copies deleted,WCS-032;WCS-044;WCS-046;WCS-047;WCS-050;WCS-060;WCS-062;WCS-063;WCS-066,53
+AutomatedTestingTools,AutomatedTestingTools/WinDefender_Events_1117_1116_AtomicRedTeam.evtx,11,COMPROMISED,1,1,1,0,high,Microsoft Defender detected malware,WCS-025,1
+AutomatedTestingTools,AutomatedTestingTools/panache_sysmon_vs_EDRTestingScript.evtx,122,COMPROMISED,1,1,1,0,high,LOLBin abuse: certutil.exe,WCS-043;WCS-044;WCS-047;WCS-062;WCS-064;WCS-066;WCS-074,39
+Command and Control,Command and Control/DE_RDP_Tunnel_5156.evtx,101,COMPROMISED,1,1,1,1,high,Security log cleared,WCS-004;WCS-020;WCS-046,3
+Command and Control,Command and Control/DE_RDP_Tunneling_4624.evtx,18,COMPROMISED,1,1,1,1,high,Remote Desktop (RDP) logon,WCS-004,1
+Command and Control,Command and Control/DE_RDP_Tunneling_TerminalServices-RemoteConnectionManagerOperational_1149.evtx,228,SUSPICIOUS,1,1,0,1,high,RDP connection from localhost (tunnelling),WCS-091,0
+Command and Control,Command and Control/DE_sysmon-3-rdp-tun.evtx,73,COMPROMISED,1,1,1,1,high,Suspicious Plink Port Forwarding,WCS-046,3
+Command and Control,Command and Control/bits_openvpn.evtx,1537,LOW RISK,1,1,0,0,medium,BITS job downloading from the internet,WCS-033,0
+Command and Control,Command and Control/tunna_iis_rdp_smb_tunneling_sysmon_3.evtx,12,SUSPICIOUS,1,0,1,0,high,Outbound RDP Connections Over Non-Standard Tools,,1
+Credential Access,Credential Access/4794_DSRM_password_change_t1098.evtx,1,COMPROMISED,1,1,1,0,high,DSRM password changed (domain controller backdoor admin),WCS-053,1
+Credential Access,Credential Access/ACL_ForcePwd_SPNAdd_User_Computer_Accounts.evtx,55,COMPROMISED,1,1,1,0,high,Security log cleared,WCS-020;WCS-022,2
+Credential Access,Credential Access/CA_4624_4625_LogonType2_LogonProc_chrome.evtx,4,NO SIGNS OF ATTACK,0,0,0,0,,,,0
+Credential Access,Credential Access/CA_DCSync_4662.evtx,3,COMPROMISED,1,1,1,1,critical,DCSync: password replication from a domain controller,WCS-010,1
+Credential Access,Credential Access/CA_Mimikatz_Memssp_Default_Logs_Sysmon_11.evtx,1,COMPROMISED,1,0,1,1,critical,HackTool - Mimikatz Kirbi File Creation,,1
+Credential Access,Credential Access/CA_PetiPotam_etw_rpc_efsr_5_6.evtx,29109,SUSPICIOUS,1,1,0,1,high,Forced authentication over RPC (PetitPotam/PrinterBug),WCS-073,0
+Credential Access,Credential Access/CA_chrome_firefox_opera_4663.evtx,5,COMPROMISED,1,1,1,0,high,Security log cleared,WCS-020,1
+Credential Access,Credential Access/CA_hashdump_4663_4656_lsass_access.evtx,2,SUSPICIOUS,1,1,1,1,high,LSASS process access (Security audit),WCS-051,2
+Credential Access,Credential Access/CA_keefarce_keepass_credump.evtx,5,COMPROMISED,1,1,1,1,high,Remote thread created in another process (code injection),WCS-061;WCS-070,1
+Credential Access,Credential Access/CA_keepass_KeeThief_Get-KeePassDatabaseKey.evtx,2,COMPROMISED,1,1,1,1,high,Remote thread created in another process (code injection),WCS-061,1
+Credential Access,Credential Access/CA_protectedstorage_5145_rpc_masterkey.evtx,1,SUSPICIOUS,1,0,1,0,high,Protected Storage Service Access,,1
+Credential Access,Credential Access/CA_sysmon_hashdump_cmd_meterpreter.evtx,9,COMPROMISED,1,1,1,1,critical,LSASS memory access (credential theft),WCS-052;WCS-060;WCS-061,2
+Credential Access,Credential Access/CA_teamviewer-dumper_sysmon_10.evtx,1,LOW RISK,1,1,0,0,medium,Process memory accessed from unbacked code,WCS-052,0
+Credential Access,Credential Access/LsassSilentProcessExit_process_exit_monitor_3001_lsass.evtx,2,COMPROMISED,1,1,0,1,critical,SilentProcessExit abused to dump LSASS,WCS-072,0
+Credential Access,Credential Access/MSSQL_multiple_failed_logon_EventID_18456.evtx,10,SUSPICIOUS,1,1,0,1,high,"Password spraying (one password, many accounts)",WCS-002,0
+Credential Access,Credential Access/Powershell_4104_MiniDumpWriteDump_Lsass.evtx,4,COMPROMISED,1,1,1,1,critical,PowerShell script: Mimikatz / credential theft in PowerShell,WCS-080,2
+Credential Access,Credential Access/Sysmon13_MachineAccount_Password_Hash_Changed_via_LsarSetSecret.evtx,4,NO SIGNS OF ATTACK,0,0,0,0,,,,0
+Credential Access,Credential Access/Sysmon_13_Local_Admin_Password_Changed.evtx,1,NO SIGNS OF ATTACK,0,0,0,0,,,,0
+Credential Access,Credential Access/Zerologon_CVE-2020-1472_DFIR_System_NetLogon_Error_EventID_5805.evtx,2,COMPROMISED,1,1,1,0,high,Event log cleared,WCS-021,1
+Credential Access,Credential Access/Zerologon_VoidSec_CVE-2020-1472_4626_LT3_Anonym_follwedby_4742_DC_Anony_DC.evtx,9,COMPROMISED,1,1,1,0,critical,Computer account changed by ANONYMOUS LOGON (Zerologon),WCS-012;WCS-020,1
+Credential Access,Credential Access/babyshark_mimikatz_powershell.evtx,33,COMPROMISED,1,1,1,1,critical,LSASS memory access (credential theft),WCS-060,2
+Credential Access,Credential Access/dc_applog_ntdsutil_dfir_325_326_327.evtx,4,LOW RISK,1,0,1,1,medium,Ntdsutil Abuse,,2
+Credential Access,Credential Access/discovery_sysmon_1_iis_pwd_and_config_discovery_appcmd.evtx,40,COMPROMISED,1,1,1,1,high,Suspicious parent/child process pair,WCS-041;WCS-042,8
+Credential Access,Credential Access/etw_rpc_zerologon.evtx,415,SUSPICIOUS,1,1,0,0,high,NetrServerPasswordSet2 RPC call (Zerologon),WCS-013,0
+Credential Access,Credential Access/kerberos_pwd_spray_4771.evtx,12,COMPROMISED,1,1,1,0,high,Security log cleared,WCS-020,1
+Credential Access,Credential Access/phish_windows_credentials_powershell_scriptblockLog_4104.evtx,2,SUSPICIOUS,1,1,1,0,high,PowerShell Credential Prompt,WCS-080,3
+Credential Access,Credential Access/ppl_bypass_ppldump_knowdll_hijack_sysmon_security.evtx,20,COMPROMISED,1,1,1,1,critical,Hacktool Execution - Imphash,WCS-060,6
+Credential Access,Credential Access/remote_pwd_reset_rpc_mimikatz_postzerologon_target_DC.evtx,7,COMPROMISED,1,1,1,0,high,Security log cleared,WCS-020,1
+Credential Access,Credential Access/remote_sam_registry_access_via_backup_operator_priv.evtx,31,COMPROMISED,1,1,1,0,high,Security log cleared,WCS-020;WCS-090,2
+Credential Access,Credential Access/sysmon17_18_kekeo_tsssp_default_np.evtx,3,SUSPICIOUS,1,1,0,0,high,Suspicious named pipe,WCS-065,0
+Credential Access,Credential Access/sysmon_10_11_lsass_memdump.evtx,4,COMPROMISED,1,1,1,1,critical,LSASS memory access (credential theft),WCS-060,5
+Credential Access,Credential Access/sysmon_10_11_outlfank_dumpert_and_andrewspecial_memdump.evtx,15,COMPROMISED,1,1,1,1,critical,Known offensive tool: credential dumping tool,WCS-046;WCS-060,6
+Credential Access,Credential Access/sysmon_10_1_memdump_comsvcs_minidump.evtx,6,COMPROMISED,1,1,1,1,critical,LOLBin abuse: rundll32.exe,WCS-041;WCS-044,4
+Credential Access,Credential Access/sysmon_10_lsass_mimikatz_sekurlsa_logonpasswords.evtx,1,COMPROMISED,1,1,1,1,critical,LSASS memory access (credential theft),WCS-060,1
+Credential Access,Credential Access/sysmon_13_keylogger_directx.evtx,6,NO SIGNS OF ATTACK,0,0,0,0,,,,0
+Credential Access,Credential Access/sysmon_2x10_lsass_with_different_pid_RtlCreateProcessReflection.evtx,3,COMPROMISED,1,1,1,1,critical,LSASS memory access (credential theft),WCS-060,2
+Credential Access,Credential Access/sysmon_3_10_Invoke-Mimikatz_hosted_Github.evtx,2,COMPROMISED,1,1,1,1,critical,LSASS memory access (credential theft),WCS-060,1
+Credential Access,Credential Access/sysmon_rdrleakdiag_lsass_dump.evtx,4,COMPROMISED,1,1,1,1,critical,Suspicious parent/child process pair,WCS-041;WCS-061,2
+Credential Access,Credential Access/tutto_malseclogon.evtx,15,COMPROMISED,1,1,1,1,critical,Suspicious parent/child process pair,WCS-003;WCS-041;WCS-056;WCS-060,3
+Defense Evasion,Defense Evasion/DE_104_system_log_cleared.evtx,1,COMPROMISED,1,1,1,1,high,Event log cleared,WCS-021,1
+Defense Evasion,Defense Evasion/DE_1102_security_log_cleared.evtx,112,COMPROMISED,1,1,1,1,high,Security log cleared,WCS-020,1
+Defense Evasion,Defense Evasion/DE_BYOV_Zam64_CA_Memdump_sysmon_7_10.evtx,6,COMPROMISED,1,1,1,0,critical,LSASS memory access (credential theft),WCS-060,2
+Defense Evasion,Defense Evasion/DE_EventLog_Service_Crashed.evtx,4,SUSPICIOUS,1,1,0,1,high,Event Log service crash (WerFault),WCS-077,0
+Defense Evasion,Defense Evasion/DE_Fake_ComputerAccount_4720.evtx,2,SUSPICIOUS,1,1,1,1,high,Hidden Local User Creation,WCS-006,2
+Defense Evasion,Defense Evasion/DE_KernelDebug_and_TestSigning_ON_Security_4826.evtx,6,SUSPICIOUS,1,1,0,1,high,Boot protections disabled (TestSigning/KernelDebug),WCS-054,0
+Defense Evasion,Defense Evasion/DE_Powershell_CLM_Disabled_Sysmon_12.evtx,1,SUSPICIOUS,1,1,0,1,high,Registry: PowerShell Constrained Language Mode changed,WCS-074,0
+Defense Evasion,Defense Evasion/DE_ProcessHerpaderping_Sysmon_11_10_1_7.evtx,4,LOW RISK,1,1,1,1,medium,Process memory accessed from unbacked code,WCS-052,1
+Defense Evasion,Defense Evasion/DE_UAC_Disabled_Sysmon_12_13.evtx,3,SUSPICIOUS,1,1,1,0,high,Registry: UAC disabled (EnableLUA=0),WCS-074,1
+Defense Evasion,Defense Evasion/DE_WinEventLogSvc_Crash_System_7036.evtx,6,NO SIGNS OF ATTACK,0,0,0,0,,,,0
+Defense Evasion,Defense Evasion/DE_remote_eventlog_svc_crash_byt3bl33d3r_sysmon_17_1_3.evtx,11,NO SIGNS OF ATTACK,0,0,0,0,,,,0
+Defense Evasion,Defense Evasion/DE_renamed_psexec_service_sysmon_17_18.evtx,11,SUSPICIOUS,1,1,0,0,high,Suspicious named pipe,WCS-065,0
+Defense Evasion,Defense Evasion/DE_suspicious_remote_eventlog_svc_access_5145.evtx,8,COMPROMISED,1,1,1,1,high,Security log cleared,WCS-020,1
+Defense Evasion,Defense Evasion/DE_xp_cmdshell_enabled_MSSQL_EID_15457.evtx,4,COMPROMISED,1,1,1,0,high,SQL Server abuse (xp_cmdshell),WCS-059,1
+Defense Evasion,Defense Evasion/DSE_bypass_BYOV_TDL_dummydriver_sysmon_6_7_13.evtx,8,COMPROMISED,1,0,1,0,high,HackTool - UACMe Akagi Execution,,2
+Defense Evasion,Defense Evasion/Sysmon 7  Update Session Orchestrator Dll Hijack.evtx,64,COMPROMISED,1,1,1,1,high,PUA - Netcat Suspicious Execution,WCS-041;WCS-046;WCS-066,3
+Defense Evasion,Defense Evasion/Sysmon 7 dllhijack_cdpsshims_CDPSvc.evtx,13,COMPROMISED,1,1,1,0,high,Whoami.EXE Execution From Privileged Process,WCS-046,2
+Defense Evasion,Defense Evasion/Sysmon_10_Evasion_Suspicious_NtOpenProcess_CallTrace.evtx,1,SUSPICIOUS,1,1,1,1,high,Process memory accessed from unbacked code,WCS-052,1
+Defense Evasion,Defense Evasion/Sysmon_12_DE_AntiForensics_MRU_DeleteKey.evtx,3,COMPROMISED,1,1,1,1,high,Registry: Run command history (MRU) deleted,WCS-074,1
+Defense Evasion,Defense Evasion/Win_4985_T1186_Process_Doppelganging.evtx,2,NO SIGNS OF ATTACK,0,0,0,0,,,,0
+Defense Evasion,Defense Evasion/apt10_jjs_sideloading_prochollowing_persist_as_service_sysmon_1_7_8_13.evtx,11,COMPROMISED,1,1,1,1,high,Potential JLI.dll Side-Loading,WCS-061,4
+Defense Evasion,Defense Evasion/de_PsScriptBlockLogging_disabled_sysmon12_13.evtx,2,COMPROMISED,1,1,1,1,high,Registry: PowerShell Script Block Logging disabled,WCS-074,1
+Defense Evasion,Defense Evasion/de_hiding_files_via_attrib_cmdlet.evtx,1,LOW RISK,1,0,1,1,medium,Hiding Files with Attrib.exe,,1
+Defense Evasion,Defense Evasion/de_portforward_netsh_rdp_sysmon_13_1.evtx,3,COMPROMISED,1,1,1,0,high,RDP Port Forwarding Rule Added Via Netsh.EXE,WCS-074,3
+Defense Evasion,Defense Evasion/de_powershell_execpolicy_changed_sysmon_13.evtx,5,SUSPICIOUS,1,1,0,1,high,Registry: PowerShell Execution Policy set to Bypass/Unrestricted,WCS-074,0
+Defense Evasion,Defense Evasion/de_sysmon_13_VBA_Security_AccessVBOM.evtx,1,COMPROMISED,1,1,1,1,high,Registry persistence key modified,WCS-062,1
+Defense Evasion,Defense Evasion/de_unmanagedpowershell_psinject_sysmon_7_8_10.evtx,84,COMPROMISED,1,1,1,1,high,Process memory accessed from unbacked code,WCS-052;WCS-061,2
+Defense Evasion,Defense Evasion/evasion_codeinj_odzhan_conhost_sysmon_10_1.evtx,4,SUSPICIOUS,1,1,1,1,high,Process memory accessed from unbacked code,WCS-052,1
+Defense Evasion,Defense Evasion/evasion_codeinj_odzhan_spoolsv_sysmon_10_1.evtx,4,SUSPICIOUS,1,1,0,1,high,Process memory accessed from unbacked code,WCS-052,0
+Defense Evasion,Defense Evasion/faxhell_sysmon_7_1_18_3_bindshell_dllhijack.evtx,10,COMPROMISED,1,1,1,1,high,Fax Service DLL Search Order Hijack,WCS-041,2
+Defense Evasion,Defense Evasion/meterpreter_migrate_to_explorer_sysmon_8.evtx,1,SUSPICIOUS,1,1,0,1,high,Remote thread created in another process (code injection),WCS-061,0
+Defense Evasion,Defense Evasion/process_suspend_sysmon_10_ga_800.evtx,1,SUSPICIOUS,1,0,1,0,high,HackTool - Generic Process Access,,1
+Defense Evasion,Defense Evasion/sideloading_wwlib_sysmon_7_1_11.evtx,7,LOW RISK,1,0,1,1,medium,Potential WWlib.DLL Sideloading,,1
+Defense Evasion,Defense Evasion/sysmon_10_1_ppid_spoofing.evtx,5,SUSPICIOUS,1,1,0,1,high,Process memory accessed from unbacked code,WCS-052,0
+Defense Evasion,Defense Evasion/sysmon_13_rdp_settings_tampering.evtx,20,COMPROMISED,1,1,1,1,high,RDP Sensitive Settings Changed,WCS-047;WCS-062,6
+Defense Evasion,Defense Evasion/sysmon_2_11_evasion_timestomp_MACE.evtx,2,COMPROMISED,1,1,1,0,high,File created in the Startup folder,WCS-063,2
+Discovery,Discovery/4799_remote_local_groups_enumeration.evtx,5,LOW RISK,1,1,0,1,medium,Local group or account membership enumerated,WCS-076,0
+Discovery,Discovery/Discovery_Remote_System_NamedPipes_Sysmon_18.evtx,20,NO SIGNS OF ATTACK,0,0,0,0,,,,0
+Discovery,Discovery/dicovery_4661_net_group_domain_admins_target.evtx,63,COMPROMISED,1,1,1,1,high,Security log cleared,WCS-020,4
+Discovery,Discovery/discovery_UEFI_Settings_rweverything_sysmon_6.evtx,1,SUSPICIOUS,1,0,1,0,high,Vulnerable Driver Load,,1
+Discovery,Discovery/discovery_bloodhound.evtx,10,COMPROMISED,1,1,1,0,high,Security log cleared,WCS-020,1
+Discovery,Discovery/discovery_enum_shares_target_sysmon_3_18.evtx,4,NO SIGNS OF ATTACK,0,0,0,0,,,,0
+Discovery,Discovery/discovery_local_user_or_group_windows_security_4799_4798.evtx,3,LOW RISK,1,1,0,1,medium,Local group or account membership enumerated,WCS-076,0
+Discovery,Discovery/discovery_meterpreter_ps_cmd_process_listing_sysmon_10.evtx,52,COMPROMISED,1,1,0,0,critical,LSASS memory access (credential theft),WCS-052;WCS-060,0
+Discovery,Discovery/discovery_psloggedon.evtx,4,COMPROMISED,1,1,1,0,high,Security log cleared,WCS-020;WCS-090,1
+Discovery,Discovery/discovery_sysmon_18_Invoke_UserHunter_NetSessionEnum_DC-srvsvc.evtx,1,NO SIGNS OF ATTACK,0,0,0,0,,,,0
+Discovery,Discovery/discovery_sysmon_3_Invoke_UserHunter_SourceMachine.evtx,9,NO SIGNS OF ATTACK,0,0,0,0,,,,0
+Execution,Execution/Exec_sysmon_meterpreter_reversetcp_msipackage.evtx,8,LOW RISK,1,0,1,0,medium,Always Install Elevated MSI Spawned Cmd And Powershell,,1
+Execution,Execution/Exec_via_cpl_Application_Experience_EventID_17_ControlPanelApplet.evtx,4,NO SIGNS OF ATTACK,0,0,0,0,,,,0
+Execution,Execution/Sysmon_Exec_CompiledHTML.evtx,2,COMPROMISED,1,1,1,1,high,HTML Help HH.EXE Suspicious Child Process,WCS-044,6
+Execution,Execution/Sysmon_meterpreter_ReflectivePEInjection_to_notepad_.evtx,13,COMPROMISED,1,1,1,1,high,Process memory accessed from unbacked code,WCS-052;WCS-061;WCS-066,5
+Execution,Execution/evasion_execution_imageload_wuauclt_lolbas.evtx,3,NO SIGNS OF ATTACK,0,0,0,0,,,,0
+Execution,Execution/exec_driveby_cve-2018-15982_sysmon_1_10.evtx,2,COMPROMISED,1,1,0,1,high,Suspicious parent/child process pair,WCS-041;WCS-052,0
+Execution,Execution/exec_msxsl_xsl_sysmon_1_7.evtx,3,LOW RISK,1,0,1,0,medium,Msxsl.EXE Execution,,1
+Execution,Execution/exec_persist_rundll32_mshta_scheduledtask_sysmon_1_3_11.evtx,8,COMPROMISED,1,1,1,1,high,Mshtml.DLL RunHTMLApplication Suspicious Usage,WCS-044;WCS-047;WCS-066,7
+Execution,Execution/exec_sysmon_1_11_lolbin_rundll32_openurl_FileProtocolHandler.evtx,11,COMPROMISED,1,1,1,1,high,Known offensive tool: UAC bypass,WCS-041;WCS-044;WCS-046,3
+Execution,Execution/exec_sysmon_1_11_lolbin_rundll32_shdocvw_openurl.evtx,6,COMPROMISED,1,1,1,0,high,Known offensive tool: UAC bypass,WCS-044;WCS-046,1
+Execution,Execution/exec_sysmon_1_11_lolbin_rundll32_zipfldr_RouteTheCall.evtx,2,COMPROMISED,1,1,1,0,high,Known offensive tool: UAC bypass,WCS-044;WCS-046,1
+Execution,Execution/exec_sysmon_1_7_jscript9_defense_evasion.evtx,3,COMPROMISED,1,1,1,0,high,Renamed system program (masquerading),WCS-044;WCS-050,2
+Execution,Execution/exec_sysmon_1_ftp.evtx,4,SUSPICIOUS,1,1,1,1,high,Known offensive tool: UAC bypass,WCS-046,1
+Execution,Execution/exec_sysmon_1_lolbin_pcalua.evtx,3,LOW RISK,1,1,1,1,medium,LOLBin abuse: pcalua.exe,WCS-044,1
+Execution,Execution/exec_sysmon_1_lolbin_renamed_regsvr32_scrobj.evtx,2,SUSPICIOUS,1,1,0,0,high,Renamed system program (masquerading),WCS-050,0
+Execution,Execution/exec_sysmon_1_lolbin_rundll32_advpack_RegisterOCX.evtx,2,SUSPICIOUS,1,1,1,0,high,LOLBin abuse: rundll32.exe,WCS-044,1
+Execution,Execution/exec_sysmon_1_rundll32_pcwutl_LaunchApplication.evtx,1,SUSPICIOUS,1,1,1,0,high,LOLBin abuse: rundll32.exe,WCS-044,2
+Execution,Execution/exec_sysmon_lobin_regsvr32_sct.evtx,3,COMPROMISED,1,1,1,1,high,LOLBin abuse: regsvr32.exe,WCS-041;WCS-044;WCS-066,5
+Execution,Execution/exec_wmic_xsl_internet_sysmon_3_1_11.evtx,8,COMPROMISED,1,1,1,1,high,LOLBin abuse: wmic.exe,WCS-044,2
+Execution,Execution/execution_evasion_visual_studio_prebuild_event.evtx,29,LOW RISK,1,0,1,0,medium,EVTX Created In Uncommon Location,,1
+Execution,Execution/revshell_cmd_svchost_sysmon_1.evtx,4,SUSPICIOUS,1,1,0,1,high,Suspicious parent/child process pair,WCS-041,0
+Execution,Execution/rogue_msi_url_1040_1042.evtx,351,LOW RISK,1,1,1,0,medium,MSI package installed from the internet,WCS-075,1
+Execution,Execution/susp_explorer_exec.evtx,3,COMPROMISED,1,1,1,1,high,PowerShell downloading and running code,WCS-043,4
+Execution,Execution/susp_explorer_exec_root_cmdline_@rimpq_@CyberRaiju.evtx,10,LOW RISK,1,0,1,0,medium,Explorer Process Tree Break,,1
+Execution,Execution/sysmon_11_1_lolbas_downldr_desktopimgdownldr.evtx,3,COMPROMISED,1,1,1,0,high,Suspicious Desktopimgdownldr Command,WCS-044,2
+Execution,Execution/sysmon_1_11_rundll32_cpl_ostap.evtx,5,COMPROMISED,1,1,1,1,high,Script Interpreter Execution From Suspicious Folder,WCS-044,2
+Execution,Execution/sysmon_exec_from_vss_persistence.evtx,17,COMPROMISED,1,1,1,1,high,Suspicious Process Parents,WCS-044;WCS-047,8
+Execution,Execution/sysmon_lolbas_rundll32_zipfldr_routethecall_shell.evtx,2,COMPROMISED,1,1,1,1,high,LOLBin abuse: rundll32.exe,WCS-043;WCS-044,5
+Execution,Execution/sysmon_lolbin_bohops_vshadow_exec.evtx,6,SUSPICIOUS,1,1,1,0,high,LOLBin abuse: vshadow.exe,WCS-044,1
+Execution,Execution/sysmon_mshta_sharpshooter_stageless_meterpreter.evtx,3,COMPROMISED,1,1,1,1,high,Suspicious parent/child process pair,WCS-041;WCS-044;WCS-066,2
+Execution,Execution/sysmon_vbs_sharpshooter_stageless_meterpreter.evtx,5,COMPROMISED,1,1,1,1,high,Suspicious parent/child process pair,WCS-041;WCS-066,3
+Execution,Execution/sysmon_zipexec.evtx,8,COMPROMISED,1,1,1,1,high,Office app or script host wrote an executable,WCS-050;WCS-064,3
+Execution,Execution/temp_scheduled_task_4698_4699.evtx,2,SUSPICIOUS,1,1,0,1,high,Scheduled task created,WCS-031,0
+Execution,Execution/windows_bits_4_59_60_lolbas desktopimgdownldr.evtx,5,LOW RISK,1,1,0,1,medium,BITS job downloading from the internet,WCS-033,0
+Lateral Movement,Lateral Movement/DFIR_RDP_Client_TimeZone_RdpCoreTs_104_example.evtx,21,NO SIGNS OF ATTACK,0,0,0,0,,,,0
+Lateral Movement,Lateral Movement/ImpersonateUser-via local Pass The Hash Sysmon and Security.evtx,14,SUSPICIOUS,1,0,1,1,high,First Time Seen Remote Named Pipe,,2
+Lateral Movement,Lateral Movement/LM_4624_mimikatz_sekurlsa_pth_source_machine.evtx,6,COMPROMISED,1,1,1,1,high,Security log cleared,WCS-003;WCS-020,3
+Lateral Movement,Lateral Movement/LM_5145_Remote_FileCopy.evtx,869,SUSPICIOUS,1,1,0,1,high,Remote access to admin interfaces over SMB,WCS-090,0
+Lateral Movement,Lateral Movement/LM_DCOM_MSHTA_LethalHTA_Sysmon_3_1.evtx,2,SUSPICIOUS,1,1,1,0,high,Potential LethalHTA Technique Execution,WCS-066,1
+Lateral Movement,Lateral Movement/LM_ImageLoad_NFSH_Sysmon_7.evtx,2,LOW RISK,1,0,1,0,medium,Unsigned Image Loaded Into LSASS Process,,1
+Lateral Movement,Lateral Movement/LM_NewShare_Added_Sysmon_12_13.evtx,3,SUSPICIOUS,1,1,0,1,high,Registry: Network share added,WCS-074,0
+Lateral Movement,Lateral Movement/LM_PowershellRemoting_sysmon_1_wsmprovhost.evtx,1,LOW RISK,1,1,1,1,medium,Suspicious parent/child process pair,WCS-041,1
+Lateral Movement,Lateral Movement/LM_REMCOM_5145_TargetHost.evtx,30,SUSPICIOUS,1,1,0,1,high,Remote access to admin interfaces over SMB,WCS-090,0
+Lateral Movement,Lateral Movement/LM_Remote_Service01_5145_svcctl.evtx,1,SUSPICIOUS,1,1,0,1,high,Remote access to admin interfaces over SMB,WCS-090,0
+Lateral Movement,Lateral Movement/LM_Remote_Service02_7045.evtx,3,SUSPICIOUS,1,1,0,0,high,New service installed,WCS-030,0
+Lateral Movement,Lateral Movement/LM_ScheduledTask_ATSVC_target_host.evtx,34,COMPROMISED,1,1,1,1,high,Security log cleared,WCS-020;WCS-031;WCS-090,4
+Lateral Movement,Lateral Movement/LM_WMIC_4648_rpcss.evtx,5,COMPROMISED,1,1,1,0,high,Security log cleared,WCS-020,2
+Lateral Movement,Lateral Movement/LM_WMI_4624_4688_TargetHost.evtx,8,NO SIGNS OF ATTACK,0,0,0,0,,,,0
+Lateral Movement,Lateral Movement/LM_add_new_namedpipe_tp_nullsession_registry_turla_like_ttp.evtx,1,SUSPICIOUS,1,1,0,1,high,Registry: NullSessionPipes changed (anonymous pipe access),WCS-074,0
+Lateral Movement,Lateral Movement/LM_dcom_shwnd_shbrwnd_mmc20_failed_traces_system_10016.evtx,4,NO SIGNS OF ATTACK,0,0,0,0,,,,0
+Lateral Movement,Lateral Movement/LM_impacket_docmexec_mmc_sysmon_01.evtx,9,COMPROMISED,1,1,1,1,high,MMC20 Lateral Movement,WCS-048,6
+Lateral Movement,Lateral Movement/LM_regsvc_DirectoryServiceExtPt_Lsass_NTDS_AdamXpn.evtx,6,COMPROMISED,1,1,1,0,high,Registry: DLL loaded into LSASS through NTDS DirectoryServiceExtPt,WCS-074,1
+Lateral Movement,Lateral Movement/LM_renamed_psexecsvc_5145.evtx,22,COMPROMISED,1,1,1,1,high,Remote access to admin interfaces over SMB,WCS-090,2
+Lateral Movement,Lateral Movement/LM_sysmon_1_12_13_3_tsclient_SharpRdp.evtx,9,SUSPICIOUS,1,0,1,0,high,RunMRU Registry Key Deletion - Registry,,1
+Lateral Movement,Lateral Movement/LM_sysmon_3_12_13_1_SharpRDP.evtx,38,SUSPICIOUS,1,0,1,0,high,RunMRU Registry Key Deletion - Registry,,2
+Lateral Movement,Lateral Movement/LM_sysmon_3_DCOM_ShellBrowserWindow_ShellWindows.evtx,3,NO SIGNS OF ATTACK,0,0,0,0,,,,0
+Lateral Movement,Lateral Movement/LM_sysmon_psexec_smb_meterpreter.evtx,10,COMPROMISED,1,1,1,1,high,Potential CobaltStrike Service Installations - Registry,WCS-041;WCS-052,10
+Lateral Movement,Lateral Movement/LM_sysmon_remote_task_src_powershell.evtx,3,NO SIGNS OF ATTACK,0,0,0,0,,,,0
+Lateral Movement,Lateral Movement/LM_tsclient_startup_folder.evtx,4,COMPROMISED,1,1,1,0,high,File created in the Startup folder,WCS-063,2
+Lateral Movement,Lateral Movement/LM_typical_IIS_webshell_sysmon_1_10_traces.evtx,4,COMPROMISED,1,1,1,0,high,Suspicious parent/child process pair,WCS-041;WCS-052,1
+Lateral Movement,Lateral Movement/LM_winrm_exec_sysmon_1_winrshost.evtx,3,LOW RISK,1,1,1,1,medium,Suspicious parent/child process pair,WCS-041,1
+Lateral Movement,Lateral Movement/LM_winrm_target_wrmlogs_91_wsmanShellStarted_poorLog.evtx,1,LOW RISK,1,1,0,1,medium,Remote PowerShell / WinRM session,WCS-058,0
+Lateral Movement,Lateral Movement/LM_wmi_PoisonHandler_Mr-Un1k0d3r_sysmon_1_13.evtx,15,COMPROMISED,1,1,1,0,high,LOLBin abuse: rundll32.exe,WCS-041;WCS-044,4
+Lateral Movement,Lateral Movement/LM_wmiexec_impacket_sysmon_whoami.evtx,7,COMPROMISED,1,1,1,1,high,HackTool - CrackMapExec Execution Patterns,WCS-041,6
+Lateral Movement,Lateral Movement/LM_xp_cmdshell_MSSQL_Events.evtx,21,COMPROMISED,1,1,1,0,high,SQL Server abuse (xp_cmdshell),WCS-059,2
+Lateral Movement,Lateral Movement/MSSQL_15281_xp_cmdshell_exec_failed_attempt.evtx,1,SUSPICIOUS,1,1,0,0,high,SQL Server abuse (xp_cmdshell),WCS-059,0
+Lateral Movement,Lateral Movement/RemotePowerShell_MS_Windows-Remote_Management_EventID_169.evtx,6,LOW RISK,1,1,0,1,medium,Remote PowerShell / WinRM session,WCS-058,0
+Lateral Movement,Lateral Movement/dfir_rdpsharp_target_RdpCoreTs_168_68_131.evtx,40,NO SIGNS OF ATTACK,0,0,0,0,,,,0
+Lateral Movement,Lateral Movement/lateral_movement_startup_3_11.evtx,2,SUSPICIOUS,1,1,1,0,high,File created in the Startup folder,WCS-063,1
+Lateral Movement,Lateral Movement/lm_remote_registry_sysmon_1_13_3.evtx,4,SUSPICIOUS,1,1,1,0,high,Registry persistence key modified,WCS-062,2
+Lateral Movement,Lateral Movement/lm_sysmon_18_remshell_over_namedpipe.evtx,7,COMPROMISED,1,1,1,0,critical,Malicious Named Pipe Created,WCS-052,2
+Lateral Movement,Lateral Movement/net_share_drive_5142.evtx,2,COMPROMISED,1,1,1,0,high,Security log cleared,WCS-020,1
+Lateral Movement,Lateral Movement/powercat_revShell_sysmon_1_3.evtx,9,SUSPICIOUS,1,1,0,0,high,Process memory accessed from unbacked code,WCS-052,0
+Lateral Movement,Lateral Movement/remote task update 4624 4702 same logonid.evtx,8,COMPROMISED,1,1,1,0,high,Security log cleared,WCS-020,2
+Lateral Movement,Lateral Movement/remote_file_copy_system_proc_file_write_sysmon_11.evtx,2,SUSPICIOUS,1,1,1,1,high,Known offensive tool: lateral movement tool,WCS-046,1
+Lateral Movement,Lateral Movement/sharprdp_sysmon_7_mstscax.dll.evtx,4,NO SIGNS OF ATTACK,0,0,0,0,,,,0
+Lateral Movement,Lateral Movement/smb_bi_auth_conn_spoolsample.evtx,2,NO SIGNS OF ATTACK,0,0,0,0,,,,0
+Lateral Movement,Lateral Movement/smbmap_upload_exec_sysmon.evtx,27,COMPROMISED,1,1,1,1,high,HackTool - CrackMapExec Execution Patterns,WCS-041,5
+Lateral Movement,Lateral Movement/spoolsample_5145.evtx,1,SUSPICIOUS,1,1,1,1,high,Forced authentication over RPC (PetitPotam/PrinterBug),WCS-073,1
+Lateral Movement,Lateral Movement/sysmon_1_exec_via_sql_xpcmdshell.evtx,1,COMPROMISED,1,1,1,0,high,Suspicious parent/child process pair,WCS-041,1
+Lateral Movement,Lateral Movement/wmi_remote_registry_sysmon.evtx,13,SUSPICIOUS,1,1,1,0,high,Registry persistence key modified,WCS-062,1
+Other,Other/emotet/exec_emotet_ps_4104.evtx,1,SUSPICIOUS,1,1,0,0,high,PowerShell script: Downloading and running code from the internet,WCS-080,0
+Other,Other/emotet/exec_emotet_ps_800_get-item.evtx,1,SUSPICIOUS,1,1,0,0,high,PowerShell: Downloading and running code from the internet,WCS-081,0
+Other,Other/emotet/exec_emotet_ps_800_invoke-item.evtx,1,SUSPICIOUS,1,1,0,0,high,PowerShell: Downloading and running code from the internet,WCS-081,0
+Other,Other/emotet/exec_emotet_ps_800_new-item.evtx,1,SUSPICIOUS,1,1,0,0,high,PowerShell: Downloading and running code from the internet,WCS-081,0
+Other,Other/emotet/exec_emotet_ps_800_new-object.evtx,1,SUSPICIOUS,1,1,0,0,high,PowerShell: Downloading and running code from the internet,WCS-081,0
+Other,Other/emotet/exec_emotet_sysmon_1.evtx,1,SUSPICIOUS,1,1,0,0,high,Renamed system program (masquerading),WCS-050,0
+Other,Other/maldoc_mshta_via_shellbrowserwind_rundll32.evtx,11,COMPROMISED,1,1,1,0,high,LOLBin abuse: mshta.exe,WCS-044,6
+Other,Other/rdpcorets_148_mst120_bluekeep_rpdscan_full.evtx,733,NO SIGNS OF ATTACK,0,0,0,0,,,,0
+Persistence,Persistence/DACL_DCSync_Right_Powerview_ Add-DomainObjectAcl.evtx,28,COMPROMISED,1,1,1,1,high,Security log cleared,WCS-020,2
+Persistence,Persistence/Network_Service_Guest_added_to_admins_4732.evtx,2,SUSPICIOUS,1,1,1,1,high,Account added to a group,WCS-007,1
+Persistence,Persistence/Persistence_Shime_Microsoft-Windows-Application-Experience_Program-Telemetry_500.evtx,7,LOW RISK,1,1,0,1,medium,Shim database or Winsock LSP installed,WCS-071,0
+Persistence,Persistence/Persistence_Winsock_Catalog Change EventId_1.evtx,2,LOW RISK,1,1,0,1,medium,Shim database or Winsock LSP installed,WCS-071,0
+Persistence,Persistence/evasion_persis_hidden_run_keyvalue_sysmon_13.evtx,1,SUSPICIOUS,1,1,1,1,high,Registry persistence key modified,WCS-062,1
+Persistence,Persistence/persist_bitsadmin_Microsoft-Windows-Bits-Client-Operational.evtx,6,NO SIGNS OF ATTACK,0,0,0,0,,,,0
+Persistence,Persistence/persist_firefox_comhijack_sysmon_11_13_7_1.evtx,19,SUSPICIOUS,1,1,1,1,medium,Suspicious File Characteristics Due to Missing Fields,WCS-052;WCS-062,1
+Persistence,Persistence/persist_turla_outlook_backdoor_comhijack.evtx,3,LOW RISK,1,1,1,1,medium,Registry persistence key modified,WCS-062,1
+Persistence,Persistence/persist_valid_account_guest_rid_hijack.evtx,4,SUSPICIOUS,1,1,1,1,high,Registry: Guest account changed in SAM (RID hijacking),WCS-074,1
+Persistence,Persistence/persistence_SilentProcessExit_ImageHijack_sysmon_13_1.evtx,13,COMPROMISED,1,1,1,1,high,Suspicious command: Autostart registry key written,WCS-047;WCS-050;WCS-062,2
+Persistence,Persistence/persistence_accessibility_features_osk_sysmon1.evtx,3,COMPROMISED,1,1,1,0,high,Renamed system program (masquerading),WCS-048;WCS-050,2
+Persistence,Persistence/persistence_hidden_local_account_sysmon.evtx,1,COMPROMISED,1,1,1,1,high,Registry: Hidden local account created (name ends with '$'),WCS-074,1
+Persistence,Persistence/persistence_pendingGPO_sysmon_13.evtx,4,NO SIGNS OF ATTACK,0,0,0,0,,,,0
+Persistence,Persistence/persistence_security_dcshadow_4742.evtx,10,COMPROMISED,1,1,1,0,high,Security log cleared,WCS-020,3
+Persistence,Persistence/persistence_startup_UserShellStartup_Folder_Changed_sysmon_13.evtx,1,COMPROMISED,1,1,1,1,high,Registry: Startup folder redirected,WCS-074,1
+Persistence,Persistence/persistence_sysmon_11_13_1_shime_appfix.evtx,237,COMPROMISED,1,1,1,1,high,Suspicious SYSTEM User Process Creation,WCS-041;WCS-046;WCS-048;WCS-050;WCS-062,10
+Persistence,Persistence/sysmon_13_1_persistence_via_winlogon_shell.evtx,25,COMPROMISED,1,1,1,1,high,Registry persistence key modified,WCS-062,3
+Persistence,Persistence/sysmon_1_persist_bitsjob_SetNotifyCmdLine.evtx,6,COMPROMISED,1,1,1,0,high,LOLBin abuse: regsvr32.exe,WCS-044;WCS-046;WCS-066,3
+Persistence,Persistence/sysmon_1_smss_child_proc_bootexecute_setupexecute.evtx,1,COMPROMISED,1,1,1,1,high,Suspicious parent/child process pair,WCS-041,1
+Persistence,Persistence/sysmon_20_21_1_CommandLineEventConsumer.evtx,17,COMPROMISED,1,1,1,1,critical,LSASS memory access (credential theft),WCS-032;WCS-041;WCS-046;WCS-060,1
+Persistence,Persistence/sysmon_local_account_creation_and_added_admingroup_12_13.evtx,17,LOW RISK,1,1,0,1,medium,Registry: Local account created (SAM write),WCS-074,0
+Persistence,Persistence/wmighost_sysmon_20_21_1.evtx,4,COMPROMISED,1,1,1,1,high,Permanent WMI event subscription,WCS-032,3
+Privilege Escalation,Privilege Escalation/4624 LT3 AnonymousLogon Localhost - JuicyPotato.evtx,3,COMPROMISED,1,1,1,0,high,Security log cleared,WCS-020,2
+Privilege Escalation,Privilege Escalation/4765_sidhistory_add_t1178.evtx,3,SUSPICIOUS,1,1,1,1,high,SID History modified,WCS-011,2
+Privilege Escalation,Privilege Escalation/CVE-2020-0796_SMBV3Ghost_LocalPrivEsc_Sysmon_3_1_10.evtx,4,COMPROMISED,1,1,1,1,high,Process memory accessed from unbacked code,WCS-052,2
+Privilege Escalation,Privilege Escalation/EfsPotato_sysmon_17_18_privesc_seimpersonate_to_system.evtx,20,COMPROMISED,1,1,1,1,critical,Known offensive tool: privilege escalation by token impersonation,WCS-046,3
+Privilege Escalation,Privilege Escalation/Invoke_TokenDuplication_UAC_Bypass4624.evtx,1,COMPROMISED,1,1,1,0,high,Logon with alternate credentials (possible pass-the-hash),WCS-003,2
+Privilege Escalation,Privilege Escalation/NTLM2SelfRelay-med0x2e-security_4624_4688.evtx,11,COMPROMISED,1,1,1,0,high,Security log cleared,WCS-020,1
+Privilege Escalation,Privilege Escalation/PrivEsc_CVE-2020-1313_Sysmon_13_UScheduler_Cmdline.evtx,4,SUSPICIOUS,1,1,0,1,high,Registry: UScheduler abuse (CVE-2020-1313),WCS-074,0
+Privilege Escalation,Privilege Escalation/PrivEsc_Imperson_NetSvc_to_Sys_Decoder_Sysmon_1_17_18.evtx,13,SUSPICIOUS,1,0,1,0,high,Whoami.EXE Execution From Privileged Process,,2
+Privilege Escalation,Privilege Escalation/PrivEsc_NetSvc_SessionToken_Retrival_via_localSMB_Auth_5145.evtx,1,SUSPICIOUS,1,0,1,0,high,First Time Seen Remote Named Pipe,,1
+Privilege Escalation,Privilege Escalation/PrivEsc_SeImpersonatePriv_enabled_back_for_upnp_localsvc_4698.evtx,2,SUSPICIOUS,1,1,0,1,high,Scheduled task created,WCS-031,0
+Privilege Escalation,Privilege Escalation/RogueWinRM.evtx,7,SUSPICIOUS,1,0,1,0,high,Whoami.EXE Execution From Privileged Process,,2
+Privilege Escalation,Privilege Escalation/Runas_4624_4648_Webshell_CreateProcessAsUserA.evtx,3,COMPROMISED,1,1,1,0,high,Security log cleared,WCS-020,1
+Privilege Escalation,Privilege Escalation/Sysmon_13_1_UACBypass_SDCLTBypass.evtx,5,COMPROMISED,1,1,1,1,high,Registry persistence key modified,WCS-048;WCS-052;WCS-062,1
+Privilege Escalation,Privilege Escalation/Sysmon_13_1_UAC_Bypass_EventVwrBypass.evtx,6,COMPROMISED,1,1,1,1,high,Registry persistence key modified,WCS-048;WCS-052;WCS-062,3
+Privilege Escalation,Privilege Escalation/Sysmon_UACME_22.evtx,19,COMPROMISED,1,1,1,1,high,Known offensive tool: UAC bypass,WCS-046;WCS-048;WCS-052,3
+Privilege Escalation,Privilege Escalation/Sysmon_UACME_23.evtx,8,COMPROMISED,1,1,1,1,high,Known offensive tool: UAC bypass,WCS-046;WCS-048,2
+Privilege Escalation,Privilege Escalation/Sysmon_UACME_30.evtx,11,COMPROMISED,1,1,1,1,high,Known offensive tool: UAC bypass,WCS-046,3
+Privilege Escalation,Privilege Escalation/Sysmon_UACME_32.evtx,8,COMPROMISED,1,1,1,1,high,Known offensive tool: UAC bypass,WCS-046,2
+Privilege Escalation,Privilege Escalation/Sysmon_UACME_33.evtx,9,COMPROMISED,1,1,1,1,high,Known offensive tool: UAC bypass,WCS-046;WCS-048;WCS-062,4
+Privilege Escalation,Privilege Escalation/Sysmon_UACME_34.evtx,6,COMPROMISED,1,1,1,1,high,Known offensive tool: UAC bypass,WCS-046,3
+Privilege Escalation,Privilege Escalation/Sysmon_UACME_36_FileCreate.evtx,13,COMPROMISED,1,1,1,1,high,Known offensive tool: UAC bypass,WCS-046,2
+Privilege Escalation,Privilege Escalation/Sysmon_UACME_37_FileCreate.evtx,7,COMPROMISED,1,1,1,1,high,Known offensive tool: UAC bypass,WCS-046,2
+Privilege Escalation,Privilege Escalation/Sysmon_UACME_38.evtx,8,COMPROMISED,1,1,1,1,high,Known offensive tool: UAC bypass,WCS-046;WCS-048;WCS-052,2
+Privilege Escalation,Privilege Escalation/Sysmon_UACME_39.evtx,7,COMPROMISED,1,1,1,1,high,Known offensive tool: UAC bypass,WCS-046;WCS-048;WCS-070,3
+Privilege Escalation,Privilege Escalation/Sysmon_UACME_41.evtx,4,COMPROMISED,1,1,1,1,high,Known offensive tool: UAC bypass,WCS-046,4
+Privilege Escalation,Privilege Escalation/Sysmon_UACME_43.evtx,5,COMPROMISED,1,1,1,1,high,Known offensive tool: UAC bypass,WCS-046,4
+Privilege Escalation,Privilege Escalation/Sysmon_UACME_45.evtx,8,COMPROMISED,1,1,1,1,high,Known offensive tool: UAC bypass,WCS-046;WCS-048;WCS-062,3
+Privilege Escalation,Privilege Escalation/Sysmon_UACME_53.evtx,14,COMPROMISED,1,1,1,1,high,Known offensive tool: UAC bypass,WCS-046;WCS-062,4
+Privilege Escalation,Privilege Escalation/Sysmon_UACME_54.evtx,10,COMPROMISED,1,1,1,1,high,Known offensive tool: UAC bypass,WCS-046;WCS-052,1
+Privilege Escalation,Privilege Escalation/Sysmon_UACME_56.evtx,15,COMPROMISED,1,1,1,1,high,Known offensive tool: UAC bypass,WCS-046;WCS-048;WCS-062,5
+Privilege Escalation,Privilege Escalation/Sysmon_UACME_63.evtx,3,COMPROMISED,1,1,1,1,high,UAC bypass through an auto-elevated program,WCS-048;WCS-052,2
+Privilege Escalation,Privilege Escalation/Sysmon_UACME_64.evtx,530,COMPROMISED,1,1,1,1,high,Known offensive tool: UAC bypass,WCS-046;WCS-052,3
+Privilege Escalation,Privilege Escalation/Sysmon_uacme_58.evtx,6,COMPROMISED,1,1,1,1,high,Known offensive tool: UAC bypass,WCS-046,4
+Privilege Escalation,Privilege Escalation/System_7045_namedpipe_privesc.evtx,1,COMPROMISED,1,1,1,1,high,New service installed,WCS-030,3
+Privilege Escalation,Privilege Escalation/UACME_59_Sysmon.evtx,7,NO SIGNS OF ATTACK,0,0,0,0,,,,0
+Privilege Escalation,Privilege Escalation/UACME_61_Changepk.evtx,2,COMPROMISED,1,1,0,1,high,Registry persistence key modified,WCS-048;WCS-062,0
+Privilege Escalation,Privilege Escalation/eop_appcontainer_il_broker_filewrite.evtx,3,COMPROMISED,1,0,1,0,high,Suspicious Program Names,,2
+Privilege Escalation,Privilege Escalation/privesc_KrbRelayUp_windows_4624.evtx,1,COMPROMISED,1,1,1,1,high,Kerberos logon from localhost (Kerberos relay),WCS-057,1
+Privilege Escalation,Privilege Escalation/privesc_registry_symlink_CVE-2020-1377.evtx,30,NO SIGNS OF ATTACK,0,0,0,0,,,,0
+Privilege Escalation,Privilege Escalation/privesc_roguepotato_sysmon_17_18.evtx,6,COMPROMISED,1,1,1,1,critical,Hacktool Execution - Imphash,WCS-046,4
+Privilege Escalation,Privilege Escalation/privesc_rotten_potato_from_webshell_metasploit_sysmon_1_8_3.evtx,13,COMPROMISED,1,1,1,1,high,Process memory accessed from unbacked code,WCS-052;WCS-061;WCS-066,3
+Privilege Escalation,Privilege Escalation/privesc_seimpersonate_tosys_spoolsv_sysmon_17_18.evtx,7,COMPROMISED,1,1,1,1,critical,Known offensive tool: privilege escalation by token impersonation,WCS-046,3
+Privilege Escalation,Privilege Escalation/privesc_spoolfool_mahdihtm_sysmon_1_11_7_13.evtx,4,NO SIGNS OF ATTACK,0,0,0,0,,,,0
+Privilege Escalation,Privilege Escalation/privesc_spoolsv_spl_file_write_sysmon11.evtx,37,COMPROMISED,1,1,1,1,high,Abused Debug Privilege by Arbitrary Parent Processes,WCS-041;WCS-052,5
+Privilege Escalation,Privilege Escalation/privesc_sysmon_cve_20201030_spooler.evtx,8,LOW RISK,1,0,1,0,medium,Suspicious File Characteristics Due to Missing Fields,,1
+Privilege Escalation,Privilege Escalation/privesc_unquoted_svc_sysmon_1_11.evtx,87,COMPROMISED,1,1,1,1,high,Creation Exe for Service with Unquoted Path,WCS-050,4
+Privilege Escalation,Privilege Escalation/privexchange_dirkjan.evtx,8,SUSPICIOUS,1,0,1,1,high,Powerview Add-DomainObjectAcl DCSync AD Extend Right,,1
+Privilege Escalation,Privilege Escalation/samaccount_spoofing_CVE-2021-42287_CVE-2021-42278_DC_securitylogs.evtx,18,COMPROMISED,1,1,1,0,high,Security log cleared,WCS-020,1
+Privilege Escalation,Privilege Escalation/security_4624_4673_token_manip.evtx,14,COMPROMISED,1,1,1,0,high,Security log cleared,WCS-003;WCS-020,3
+Privilege Escalation,Privilege Escalation/sysmon_11_1_15_WScriptBypassUAC.evtx,15,SUSPICIOUS,1,1,1,0,high,Cab File Extraction Via Wusa.EXE From Potentially Suspicious Paths,WCS-069,3
+Privilege Escalation,Privilege Escalation/sysmon_11_1_7_uacbypass_cliconfg.evtx,8,COMPROMISED,1,1,1,1,high,Known offensive tool: UAC bypass,WCS-046,1
+Privilege Escalation,Privilege Escalation/sysmon_11_7_1_uacbypass_windirectory_mocking.evtx,10,COMPROMISED,1,1,1,1,critical,TrustedPath UAC Bypass Pattern,WCS-046;WCS-052,5
+Privilege Escalation,Privilege Escalation/sysmon_13_1_12_11_perfmonUACBypass.evtx,5,COMPROMISED,1,1,0,1,high,Known offensive tool: UAC bypass,WCS-046;WCS-050,0
+Privilege Escalation,Privilege Escalation/sysmon_13_1_compmgmtlauncherUACBypass.evtx,4,COMPROMISED,1,1,1,1,high,Known offensive tool: UAC bypass,WCS-046;WCS-062,2
+Privilege Escalation,Privilege Escalation/sysmon_13_1_meterpreter_getsystem_NamedPipeImpersonation.evtx,4,COMPROMISED,1,1,1,1,high,Potential Meterpreter/CobaltStrike Activity,WCS-041,3
+Privilege Escalation,Privilege Escalation/sysmon_1_11_exec_as_system_via_schedtask.evtx,6,SUSPICIOUS,1,1,1,1,high,Known offensive tool: UAC bypass,WCS-046;WCS-047,1
+Privilege Escalation,Privilege Escalation/sysmon_1_13_11_cmstp_ini_uacbypass.evtx,5,COMPROMISED,1,1,1,1,high,Known offensive tool: UAC bypass,WCS-046,5
+Privilege Escalation,Privilege Escalation/sysmon_1_13_UACBypass_AppPath_Control.evtx,3,SUSPICIOUS,1,1,1,1,high,UAC bypass through an auto-elevated program,WCS-048,1
+Privilege Escalation,Privilege Escalation/sysmon_1_7_11_mcx2prov_uacbypass.evtx,9,COMPROMISED,1,1,1,1,high,Known offensive tool: UAC bypass,WCS-046,2
+Privilege Escalation,Privilege Escalation/sysmon_1_7_11_migwiz.evtx,7,COMPROMISED,1,1,1,1,high,Known offensive tool: UAC bypass,WCS-046,1
+Privilege Escalation,Privilege Escalation/sysmon_1_7_11_sysprep_uacbypass.evtx,7,COMPROMISED,1,1,1,1,high,Known offensive tool: UAC bypass,WCS-046,1
+Privilege Escalation,Privilege Escalation/sysmon_1_7_elevate_uacbypass_sysprep.evtx,15,COMPROMISED,1,1,1,1,high,Process memory accessed from unbacked code,WCS-048;WCS-052,1
+Privilege Escalation,Privilege Escalation/sysmon_privesc_from_admin_to_system_handle_inheritance.evtx,3,COMPROMISED,1,1,1,1,critical,Suspicious parent/child process pair,WCS-041;WCS-046,2
+Privilege Escalation,Privilege Escalation/sysmon_privesc_psexec_dwell.evtx,12,COMPROMISED,1,1,1,0,high,Known offensive tool: lateral movement tool,WCS-046;WCS-065,3
+Privilege Escalation,Privilege Escalation/sysmon_uacbypass_CDSSync_schtask_hijack_byeintegrity5.evtx,8,COMPROMISED,1,1,1,0,high,Suspicious Binaries and Scripts in Public Folder,WCS-070,5
+Privilege Escalation,Privilege Escalation/win10_4703_SeDebugPrivilege_enabled.evtx,1,SUSPICIOUS,1,1,0,1,high,SeDebugPrivilege enabled,WCS-056,0
+Other,UACME_59_Sysmon.evtx,7,NO SIGNS OF ATTACK,0,0,0,0,,,,0
