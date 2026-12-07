@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from evtx import PyEvtxParser  # noqa: E402
 
-from training.readers import iter_otrf, iter_splunk_xml  # noqa: E402
+from training.readers import iter_ndjson_gz, iter_otrf, iter_splunk_xml  # noqa: E402
 from wcs.features import event_record  # noqa: E402
 from wcs.parser import normalize  # noqa: E402
 
@@ -98,6 +98,8 @@ def run_job(job):
             it = iter_evtx_shard(f, shard, nshards)
         elif kind == "otrf":
             it = iter_otrf(f)
+        elif kind == "ndjson":
+            it = iter_ndjson_gz(f)
         else:
             it = iter_splunk_xml(f)
         try:
@@ -201,6 +203,20 @@ def jobs():
             k = max(1, -(-n // SHARD_EVENTS))
             for s in range(k):
                 J.append(("benign_" + m.name, _safe(f.name), 0, "evtx", [str(f)], s, k))
+    # COMISET real environment: university lab PCs, no attacks (comiset_convert.py output, per host)
+    for split, prefix in (("comiset_real", "benign_comiset-"), ("comiset_lab", "comiset_lab_")):
+        root = D / split
+        if not root.exists():
+            continue
+        by_host = {}
+        for f in sorted(root.glob("*.ndjson.gz")):
+            by_host.setdefault(f.name.split("__")[0], []).append(str(f))
+        for host, files in sorted(by_host.items()):
+            name = host.split(".")[0]
+            label = 1 if split == "comiset_lab" else 0
+            src = prefix + name if label == 0 else "comiset_lab"
+            for s, f in enumerate(files):
+                J.append((src, _safe(name), label, "ndjson", [f], s, len(files)))
     vm = D / "vm"
     if vm.exists():
         for f in sorted(vm.rglob("*.evtx")):

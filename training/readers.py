@@ -8,7 +8,10 @@ import json
 import re
 import xml.etree.ElementTree as ET
 
-from wcs.parser import _4688_ALIASES
+try:
+    from wcs.parser import _4688_ALIASES
+except ImportError:  # converter on a machine without the evtx package
+    _4688_ALIASES = {"NewProcessName": "Image", "ParentProcessName": "ParentImage", "SubjectUserName": "User"}
 
 NS = "{http://schemas.microsoft.com/win/2004/08/events/event}"
 _DROP = {"Message", "@version", "port", "host", "tags", "EventReceivedTime", "SourceModuleName",
@@ -117,3 +120,97 @@ def iter_splunk_xml(path):
                 if ev:
                     yield ev
             buf = buf[buf.rfind("</Event>") + 8:]
+
+
+# COMISET (winlogbeat -> HELK-style Logstash): renamed fields back to the EventData names.
+SYSMON = "Microsoft-Windows-Sysmon/Operational"
+_CM_META = {"_index", "etl_host_agent_ephemeral_uid", "etl_host_agent_uid", "etl_version", "etl_processed_time",
+            "etl_pipeline", "etl_host_agent_type", "beat_name", "beat_version", "beat_hostname", "type", "version",
+            "@version", "@timestamp", "level", "task", "opcode", "provider_guid", "log_name", "event_id",
+            "source_name", "record_number", "host_name", "event_original_time", "event_original_message",
+            "thread_id", "z_elastic_ecs", "event_recorded_time", "event_timezone", "keywords", "activity_id",
+            "process_id", "z_logstash_pipeline", "meta_dst_ip_geo", "meta_src_ip_geo", "action"}
+_CM_SYSMON = {"process_path": "Image", "process_guid": "ProcessGuid", "process_id": "ProcessId",
+              "user_account": "User", "process_parent_path": "ParentImage",
+              "process_parent_id": "ParentProcessId", "process_parent_guid": "ParentProcessGuid",
+              "src_ip_addr": "SourceIp", "dst_ip_addr": "DestinationIp", "src_port": "SourcePort",
+              "dst_port": "DestinationPort", "dst_host_name": "DestinationHostname",
+              "src_host_name": "SourceHostname", "network_initiated": "Initiated",
+              "network_protocol": "Protocol", "dst_port_name": "DestinationPortName",
+              "file_creation_time": "CreationUtcTime",
+              "file_previous_creation_time": "PreviousCreationUtcTime",
+              "target_process_path": "TargetImage", "target_process_id": "TargetProcessId",
+              "target_process_guid": "TargetProcessGuid"}
+_CM_SYSMON_SRC = {"process_path": "SourceImage", "process_id": "SourceProcessId",
+                  "process_guid": "SourceProcessGuid"}          # events 8 and 10
+_CM_SECURITY = {"logon_type": "LogonType", "src_ip_addr": "IpAddress", "src_port": "IpPort",
+                "process_path": "ProcessName", "process_id_orig": "ProcessId",
+                "object_name": "ObjectName", "object_type": "ObjectType", "object_server": "ObjectServer",
+                "object_handle_id": "HandleId", "group_name": "TargetUserName", "group_sid": "TargetSid",
+                "group_domain": "TargetDomainName", "target_user_name": "MemberName",
+                "target_user_sid": "MemberSid", "user_name": "SubjectUserName", "user_sid": "SubjectUserSid",
+                "user_domain": "SubjectDomainName", "user_logon_id": "SubjectLogonId",
+                "target_process_path": "TargetProcessName", "target_process_id_orig": "TargetProcessId"}
+_CM_4688 = {"process_path": "NewProcessName", "process_id_orig": "NewProcessId",
+            "process_parent_path": "ParentProcessName"}
+_CM_SKIP_SYSMON = {"process_name", "process_parent_name", "target_process_name", "user_name", "user_domain",
+                   "rule_technique_id", "rule_technique_name"}
+
+
+def comiset_event(d: dict) -> dict | None:
+    """One COMISET Elasticsearch record -> normalized wcs event (same shape as parser.normalize())."""
+    s = d.get("_source", d)
+    try:
+        eid = int(s.get("event_id"))
+    except (TypeError, ValueError):
+        return None
+    ch = s.get("log_name") or ""
+    out = {"Channel": ch, "EventID": eid, "Provider_Name": s.get("source_name", ""),
+           "Computer": str(s.get("host_name", "")).lower(),
+           "TimeCreated": s.get("event_original_time") or s.get("@timestamp", ""),
+           "EventRecordID": s.get("record_number"), "_file": "comiset"}
+    if ch == SYSMON:
+        ren = dict(_CM_SYSMON)
+        if eid in (8, 10):
+            ren.update(_CM_SYSMON_SRC)
+        skip = _CM_SKIP_SYSMON
+    elif ch == "Security":
+        ren = dict(_CM_SECURITY)
+        if eid == 4688:
+            ren.update(_CM_4688)
+        skip = {"process_name", "process_parent_name", "target_process_name"}
+    else:
+        ren, skip = {}, set()
+    params = []
+    hashes = []
+    for k, v in s.items():
+        if k in _CM_META and k not in ren:
+            continue
+        if k in skip or isinstance(v, (dict, list)):
+            continue
+        if k.startswith("hash_"):
+            hashes.append(f"{k[5:].upper()}={v}")
+            continue
+        if k.startswith("param") and k[5:].isdigit():
+            params.append((int(k[5:]), str(v)))
+        if k in ren:
+            k = ren[k]
+        elif k[:1].islower() and ch in (SYSMON, "Security") and ("_" in k):
+            continue          # pipeline enrichment (src_ip_rfc, meta_*, ...)
+        out.setdefault(k, v)
+    if hashes:
+        out.setdefault("Hashes", ",".join(sorted(hashes)))
+    if params:
+        out.setdefault("Data", "\n".join(v for _, v in sorted(params)))
+    return _post(out)
+
+
+def iter_ndjson_gz(path):
+    """Events already normalized (e.g. by comiset_convert.py), one JSON per line, gzip."""
+    import gzip
+    with gzip.open(path, "rt", encoding="utf-8", errors="replace") as fh:
+        for line in fh:
+            try:
+                yield json.loads(line)
+            except ValueError:
+                continue
