@@ -210,6 +210,8 @@ def render(res, groups, matrix, sev_counts, assumptions, max_groups: int = 400) 
         H.append(f"<dt>Severity</dt><dd>{_sev(g['severity'])}</dd>")
         H.append(f"<dt>Rule</dt><dd><span class='m'>{_e(rid)}</span> "
                  f"({'built-in' if g['source'] == 'builtin' else 'Sigma'})</dd>")
+        if g.get("author"):
+            H.append(f"<dt>Author</dt><dd>{_e(g['author'])}</dd>")
         if g["techniques"]:
             H.append("<dt>ATT&amp;CK</dt><dd>" + "<br>".join(
                 f"<a class='m' href='https://attack.mitre.org/techniques/{t.replace('.', '/')}/'>{_e(t)}</a> "

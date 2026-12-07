@@ -42,6 +42,7 @@ def _group(findings):
                     "computers": sorted({x.computer for x in items if x.computer}),
                     "files": sorted({x.file for x in items}),
                     "explanation": items[0].explanation, "source": items[0].source,
+                    "author": items[0].author,
                     "examples": items[:3]})
     out.sort(key=lambda g: (-sev_rank(g["severity"]), -g["count"]))
     return out
@@ -121,7 +122,8 @@ def to_markdown(res: ScanResult, max_groups: int = 200) -> str:
     for gr in groups[:max_groups]:
         src = "built-in rule" if gr["source"] == "builtin" else "Sigma"
         L.append(f"### [{SEVERITY_LABEL[gr['severity']].upper()}] {gr['title']}")
-        L.append(f"*{gr['rule_id']} · {src} · {gr['count']}x · {gr['first'][:19]} to {gr['last'][:19]}*\n")
+        by = f" by {gr['author']}" if gr["author"] else ""
+        L.append(f"*{gr['rule_id']} · {src}{by} · {gr['count']}x · {gr['first'][:19]} to {gr['last'][:19]}*\n")
         if gr["techniques"]:
             L.append("MITRE: " + "; ".join(_fmt_tech(t) for t in gr["techniques"]) + "\n")
         L.append(gr["explanation"] + "\n")
