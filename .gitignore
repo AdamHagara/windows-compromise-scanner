@@ -1,0 +1,39 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+
+# Downloaded datasets and rule sets (fetched by scripts/)
+/data/
+/sigma/
+/cache/
+*.evtx
+*.zip
+*.zst
+
+# Generated output
+/report/
+/eval/
+/out/
+
+# Lab VM: credentials, password files, ISO images, collected bundles
+vm/lab-credentials.txt
+vm/.apw
+vm/.user-pw
+vm/.admin-pw
+vm/iso/
+*.iso
+*.vdi
+*.vbox
+test-runs/
+
+# Personal notes
+project-summary.md
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
