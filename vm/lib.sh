@@ -26,14 +26,21 @@ vm_state() { VBoxManage showvminfo "$VM" --machinereadable | sed -n 's/^VMState=
 
 wait_guest() {
     local i
-    for i in $(seq 1 90); do
+    for i in $(seq 1 ${WAIT_TRIES:-90}); do
         g run --exe 'C:\Windows\System32\cmd.exe' -- /c ver >/dev/null 2>&1 && return 0
         sleep 10
     done
     echo "guest execution service not reachable" >&2; return 1
 }
 
-vm_start() { [[ "$(vm_state)" == running ]] || VBoxManage startvm "$VM" --type headless >/dev/null; wait_guest; }
+# After restoring a live (running) snapshot VBoxService in the guest does not answer, so
+# fall back to a hard reset, which boots Windows normally.
+vm_start() {
+    [[ "$(vm_state)" == running ]] || VBoxManage startvm "$VM" --type headless >/dev/null
+    wait_guest && return 0
+    echo "resetting VM so VBoxService starts" >&2
+    VBoxManage controlvm "$VM" reset; sleep 60; wait_guest
+}
 
 vm_shutdown() {
     [[ "$(vm_state)" == running ]] || return 0
