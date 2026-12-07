@@ -3,7 +3,7 @@
   python packaging/build_assets.py <sigma repo checkout> <sigma commit>
 
 Writes:
-  wcs/data/sigma_rules.pkl      parsed Sigma rules (loads in about a second instead of ~10 s)
+  wcs/data/sigma_rules.pkl.xz   parsed Sigma rules (loads in about a second instead of ~10 s)
   THIRD_PARTY_NOTICES.txt       licenses of the bundled rules, fonts and Python packages
 """
 from __future__ import annotations
@@ -37,7 +37,7 @@ def _license_files(dist) -> list[str]:
 def main():
     sigma_repo, commit = Path(sys.argv[1]), sys.argv[2]
     eng = SigmaEngine(sigma_repo / "rules" / "windows", min_level="low")
-    eng.save(ROOT / "wcs" / "data" / "sigma_rules.pkl")
+    eng.save(ROOT / "wcs" / "data" / "sigma_rules.pkl.xz")
     print(f"{len(eng.rules)} Sigma rules cached (skipped: {sum(eng.skipped.values())})")
 
     L = ["THIRD-PARTY NOTICES", "Windows Compromise Scanner bundles the following third-party material.", ""]
