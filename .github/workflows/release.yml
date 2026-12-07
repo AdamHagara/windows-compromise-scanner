@@ -39,7 +39,7 @@ jobs:
         run: python packaging/build_assets.py sigma ${{ env.SIGMA_COMMIT }}
 
       - name: Tests
-        run: python -m pytest -q
+        run: python -m pytest -q tests
 
       - name: Build WCS.exe
         run: pyinstaller --noconfirm --clean packaging/wcs.spec
