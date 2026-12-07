@@ -536,11 +536,19 @@ class SigmaEngine:
         import pickle
         state = {"format": self.CACHE_FORMAT, "min_level": self.min_level, "rules": self.rules,
                  "skipped": self.skipped}
-        Path(path).write_bytes(pickle.dumps(state, protocol=pickle.HIGHEST_PROTOCOL))
+        data = pickle.dumps(state, protocol=pickle.HIGHEST_PROTOCOL)
+        if str(path).endswith(".xz"):   # ~8x smaller, decompresses in a fraction of a second
+            import lzma
+            data = lzma.compress(data, preset=9 | lzma.PRESET_EXTREME)
+        Path(path).write_bytes(data)
 
     def _read_cache(self, path, min_level):
         import pickle  # only load cache files this program wrote (pickle runs code)
-        state = pickle.loads(Path(path).read_bytes())
+        data = Path(path).read_bytes()
+        if data[:6] == b"\xfd7zXZ\x00":
+            import lzma
+            data = lzma.decompress(data)
+        state = pickle.loads(data)
         if state.get("format") != self.CACHE_FORMAT:
             raise ValueError(f"{path}: not a Sigma rule cache")
         from .model import sev_rank

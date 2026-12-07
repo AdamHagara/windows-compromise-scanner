@@ -44,3 +44,5 @@ project-summary.md
 *.spec.bak
 THIRD_PARTY_NOTICES.txt
 wcs/data/sigma_rules.pkl
+wcs/data/sigma_rules.pkl*
+smoke/
