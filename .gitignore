@@ -37,3 +37,10 @@ project-summary.md
 .vscode/
 .idea/
 .DS_Store
+
+# App build outputs and generated files
+/build/
+/dist/
+*.spec.bak
+THIRD_PARTY_NOTICES.txt
+wcs/data/sigma_rules.pkl
