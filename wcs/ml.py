@@ -82,6 +82,25 @@ def contributions(x, model=None, top=8):
     return ranked[:top]
 
 
+def _logit(p: float) -> float:
+    p = min(max(p, 1e-9), 1 - 1e-9)
+    return math.log(p / (1 - p))
+
+
+def display_score(p: float, t_unclear: float, t_comp: float) -> float:
+    """Suspicion score 0-100 for people. The raw model output is not a probability: clean machines often score
+    0.99 because the training attacks are short, dense lab captures. This monotone mapping (in logit space) puts
+    the UNCLEAR threshold at 50 and the COMPROMISED threshold at 90, so 50+ means "review" and 90+ means
+    "above every clean machine seen in validation". Verdicts do not change."""
+    z, zu, zc = _logit(p), _logit(t_unclear), _logit(t_comp)
+    if z < zu:
+        lo = zu - 8.0                       # about 3e-4 of the UNCLEAR odds -> 0
+        return round(max(0.0, 50.0 * (z - lo) / (zu - lo)), 1)
+    if z < zc:
+        return round(50.0 + 40.0 * (z - zu) / max(zc - zu, 1e-6), 1)
+    return round(min(100.0, 90.0 + 10.0 * (z - zc) / 4.0), 1)
+
+
 def assess(records, model=None) -> dict:
     """Model verdict for all records of one machine."""
     m = model or load_model()
@@ -95,7 +114,7 @@ def assess(records, model=None) -> dict:
         verdict = "UNCLEAR"
     else:
         verdict = "NO SIGNS OF COMPROMISE"
-    return {"probability": p, "threshold": t_unclear, "threshold_compromised": t_comp, "verdict": verdict,
+    return {"probability": p, "score": display_score(p, t_unclear, t_comp), "threshold": t_unclear, "threshold_compromised": t_comp, "verdict": verdict,
             "compromised": verdict == "COMPROMISED", "top_features": contributions(x, m)}
 
 

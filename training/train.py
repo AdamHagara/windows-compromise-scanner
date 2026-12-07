@@ -46,6 +46,8 @@ FOLDS = [
     ("Hayabusa+DeepBlueCLI", ["win2022-evtx", "win2022-0-20348-azure"]),
     ("Atomic-EVTX", ["atomic-evtx-win10"]),   # attacks and clean logs from the same machine
 ]
+# Held-out test sets that are not used for training: whole attacked machines (label 1).
+EXTRA_TESTS = {"comiset_lab": {}}
 N_MIX = 2          # mixed samples per attack recording
 N_SLICES = 40      # channel slices per clean machine
 
@@ -73,10 +75,17 @@ def load():
             m["n_events"] += r["n_events"]
             for c, n in r["channels"].items():
                 m["channels"][c] += n
+        elif src in EXTRA_TESTS:
+            EXTRA_TESTS[src].setdefault(name, []).extend(r["records"])
         else:
             if r["n_events"] == 0:
                 continue
-            attacks[ATTACK_GROUP[src]].append((f"{src}/{name}", r["records"], r["n_events"]))
+            recs = r["records"]
+            if src == "atomic_evtx" and "T1070.001" not in name:
+                # Capture artefact: every Atomic-EVTX recording starts with cleared logs, so "log cleared"
+                # identified the dataset, not the attack. Keep it only for the log-clearing tests.
+                recs = [x for x in recs if "log_cleared" not in x["f"]]
+            attacks[ATTACK_GROUP[src]].append((f"{src}/{name}", recs, r["n_events"]))
     for m in list(machines.values()) + [vm]:
         m["records"].sort(key=lambda x: (x["t"] or 0))
     return attacks, dict(machines), vm
@@ -284,7 +293,12 @@ def main():
     rows = []          # per test sample results
     fold_summ = []
     vm_scores = []
-    for fi, (att_g, ben_m) in enumerate(FOLDS):
+    extra_scores = []
+    # clean machines not named in FOLDS (e.g. COMISET lab PCs) are spread over the folds as extra test machines
+    named = {m for _, ms in FOLDS for m in ms}
+    extra = sorted(m for m in machines if m not in named)
+    folds = [(g, list(ms) + extra[i::len(FOLDS)]) for i, (g, ms) in enumerate(FOLDS)]
+    for fi, (att_g, ben_m) in enumerate(folds):
         rng = random.Random(fi)
         tr_g = [g for g in attacks if g != att_g]
         tr_m = [m for m in machines if m not in ben_m]
@@ -308,6 +322,12 @@ def main():
             pv = clf.predict_proba(featurize([("vm", "vm", vm["records"])], ctx))[:, 1][0]
             vm_scores.append({"fold": fi, "p": float(pv), "thr": thr, "thr_comp": thr_c, "rules": rules_verdict(vm["records"]),
                               "rules_allow": rules_verdict(vm["records"], skip)})
+        for tname, recs_by in EXTRA_TESTS.items():
+            for hn, recs in recs_by.items():
+                recs = sorted(recs, key=lambda x: (x["t"] or 0))
+                pe = clf.predict_proba(featurize([(tname, hn, recs)], ctx))[:, 1][0]
+                extra_scores.append({"fold": fi, "test": tname, "host": hn, "p": float(pe), "thr": thr,
+                                     "thr_comp": thr_c, "rules": rules_verdict(recs)})
         auc = roc_auc_score(yte, pte)
         fold_summ.append({"fold": fi, "attack_test": att_g, "clean_test": ben_m, "auc": auc, "thr": thr,
                           "thr_comp": thr_c,
@@ -330,7 +350,7 @@ def main():
     if vm["n_events"]:
         pv = float(clf.predict_proba(featurize([("vm", "vm", vm["records"])], ctx))[:, 1][0])
     export(clf, thr_final, OUT / "model.json", ctx, thr_c)
-    json.dump({"folds": fold_summ, "vm_cv_scores": vm_scores, "vm_final": pv, "thr_train": thr,
+    json.dump({"folds": fold_summ, "vm_cv_scores": vm_scores, "extra_tests": extra_scores, "vm_final": pv, "thr_train": thr,
                "thr_cv_median": thr_cv, "thr_final": thr_final, "thr_comp_final": thr_c,
                "n_samples": len(Sall)}, open(OUT / "cv_summary.json", "w"), indent=1)
     import csv

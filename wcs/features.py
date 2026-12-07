@@ -361,6 +361,9 @@ def feature_names() -> list[str]:
     n += ["any_n_tactics", "fail_max_per_user", "fail_distinct_users", "fail_distinct_src",
           "fail_burst_10min", "recon_distinct", "recon_burst_15min", "lolbin_distinct", "pair_distinct_susp",
           "logon_src_distinct", "rc4_spn_distinct"]
+    # density: the most rule activity inside one time window. A long clean log collects many different
+    # rules and tactics over weeks; an attack packs them into minutes or hours.
+    n += [f"win{w}_max_{x}" for w in ("10m", "1h") for x in ("tactics", "rules_med", "rules_high")]
     return n
 
 
@@ -383,6 +386,36 @@ def _burst(times: list[float], window: float) -> int:
     if not ts:
         return 0
     return best
+
+
+def _window_max(hits, window: float) -> tuple[int, int, int]:
+    """hits: time-sorted (t, rule_id, sev, tactics). Max distinct tactics / rules sev>=2 / rules sev>=3
+    inside any sliding window of `window` seconds."""
+    tac_c, med_c, high_c = Counter(), Counter(), Counter()
+    best = [0, 0, 0]
+    j = 0
+    for i, (t, rid, sev, tactics) in enumerate(hits):
+        for x in tactics:
+            tac_c[x] += 1
+        med_c[rid] += 1
+        if sev >= 3:
+            high_c[rid] += 1
+        while hits[j][0] < t - window:
+            _, r0, s0, t0 = hits[j]
+            for x in t0:
+                tac_c[x] -= 1
+                if not tac_c[x]:
+                    del tac_c[x]
+            med_c[r0] -= 1
+            if not med_c[r0]:
+                del med_c[r0]
+            if s0 >= 3:
+                high_c[r0] -= 1
+                if not high_c[r0]:
+                    del high_c[r0]
+            j += 1
+        best = [max(best[0], len(tac_c)), max(best[1], len(med_c)), max(best[2], len(high_c))]
+    return tuple(best)
 
 
 def aggregate(records, context=None) -> list[float]:
@@ -412,6 +445,7 @@ def aggregate(records, context=None) -> list[float]:
     pairs = set()
     logon_src = set()
     spns = set()
+    dense = []
     for r in records:
         for f in r["f"]:
             flag_n[f] += 1
@@ -437,6 +471,8 @@ def aggregate(records, context=None) -> list[float]:
         for src, rid, sev, tactics in r["h"]:
             if sev < 1:
                 continue
+            if sev >= 2 and r["t"] is not None:
+                dense.append((r["t"], rid, sev, tactics))
             rules[src][sev].add(rid)
             for t in tactics:
                 tac[src][t].add(rid)
@@ -465,4 +501,7 @@ def aggregate(records, context=None) -> list[float]:
     v += [len(all_tac), _lg(max(fail_user.values(), default=0)), _lg(len(fail_user)), _lg(len(fail_src)),
           _lg(_burst(fail_t, 600)), len(recon), best, len(lolbins), _lg(len(pairs)), _lg(len(logon_src)),
           _lg(len(spns))]
+    dense.sort(key=lambda h: h[0])
+    for w in (600, 3600):
+        v += [float(x) for x in _window_max(dense, w)]
     return v
