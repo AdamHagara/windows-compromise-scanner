@@ -1,14 +1,25 @@
 # Windows Compromise Scanner
 
-Checks whether a Windows machine shows signs of compromise. A PowerShell collector exports event logs, a
-Python analyzer runs ~60 built-in rules and ~2,400 SigmaHQ rules over them, and a gradient-boosted model
-turns the results into a verdict. The rule findings, each with a MITRE ATT&CK technique, explain it.
+Checks whether a Windows machine shows signs of compromise. It reads the event logs, runs ~60 built-in
+rules and ~2,400 SigmaHQ rules over them, and a gradient-boosted model turns the results into a verdict. The
+rule findings, each with a MITRE ATT&CK technique, explain it.
 
 Experimental. Built to avoid false alarms on clean machines, at the cost of missing many attacks.
 
-## Usage
+## Download and run
 
-On the Windows machine, PowerShell as administrator (read-only; save to a USB drive):
+1. Download `WCS.exe` from [Releases](https://github.com/AdamHagara/windows-compromise-scanner/releases/latest).
+   Nothing else is needed; it works offline.
+2. Double-click it and allow the administrator prompt. It exports the event logs (read-only), scans them and
+   writes `WCS_report_<computer>_<time>.pdf` next to `WCS.exe`, then opens it.
+
+Windows SmartScreen may warn because the file is not signed: "More info", then "Run anyway".
+Options: `WCS.exe --days 30` (recent events only), `WCS.exe D:\logs --out D:\report` (scan saved .evtx
+files or collector ZIPs, and also write JSON, HTML and Markdown). `WCS.exe --help` lists the rest.
+
+## From source
+
+Collect on the Windows machine, PowerShell as administrator (read-only; save to a USB drive):
 
 ```powershell
 powershell.exe -ExecutionPolicy Bypass -File .\collector\Invoke-WcsCollection.ps1 -OutputPath E:\
@@ -47,6 +58,9 @@ Tested on attack datasets and clean machines the model never saw (6 folds, 2,460
 Details: [docs/model.md](docs/model.md) (model, data, results), [docs/rules.md](docs/rules.md) (rules).
 Training: `training/`, see docs/model.md.
 Data sources and licenses: [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md).
+
+Building the exe: `.github/workflows/release.yml` (runs on a `v*` tag). Bundled third-party material and
+licenses, including the SigmaHQ rules (Detection Rule License 1.1): `THIRD_PARTY_NOTICES.txt` in each release.
 
 Much of the code, rules and documentation was written with an AI assistant (Claude).
 
