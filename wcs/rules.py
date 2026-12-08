@@ -727,9 +727,18 @@ def r_susp_command(ev):
         return None
     cl = re.sub(r"\s+", " ", gl(ev, "CommandLine").replace('"', ""))
     cl_q = re.sub(r"\s+", " ", gl(ev, "CommandLine"))
+    parent = gl(ev, "ParentImage")
     for pats, tech, sev, title, expl in SUSP_COMMANDS:
         hit = any_in(cl, pats) or any_in(cl_q, pats)
         if hit:
+            if sev in ("high", "critical") and parent.startswith(("c:\\program files\\",
+                                                                  "c:\\program files (x86)\\")) \
+                    and basename(parent) not in ("pwsh.exe", "powershell.exe", "cmd.exe", "python.exe",
+                                                 "pythonw.exe", "wscript.exe", "cscript.exe", "bash.exe",
+                                                 "git-bash.exe", "node.exe", "java.exe", "javaw.exe"):
+                # started directly by installed software (e.g. Deep Freeze sets bcdedit boot options), not by
+                # a shell or script host
+                sev = "medium"
             return {"severity": sev, "techniques": tech, "explanation": expl,
                     "title": f"Suspicious command: {title}", "evidence_extra": {"match": hit}}
     return None
@@ -832,7 +841,10 @@ def r_lsass(ev):
         if gl(ev, "GrantedAccess") in LSASS_SUSP_ACCESS:
             ct = gl(ev, "CallTrace")
             src = gl(ev, "SourceImage")
-            if "unknown" in ct or "dbghelp" in ct or "dbgcore" in ct or "comsvcs" in ct:
+            # 32-bit programs always show UNKNOWN frames (WOW64 thunks); only count UNKNOWN as unbacked code
+            # when the trace is not a WOW64 one
+            unbacked = "unknown" in ct and "wow64" not in ct
+            if unbacked or "dbghelp" in ct or "dbgcore" in ct or "comsvcs" in ct:
                 return {"explanation": 'Sysmon 10, lsass.exe memory read. CallTrace contains dbghelp/dbgcore (MiniDump) or '
                                        'unbacked code.'}
             # Installed software (AV, updaters, installers) opens lsass routinely; without a dump-style
