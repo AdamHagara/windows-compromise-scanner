@@ -43,7 +43,10 @@ def iter_otrf(path):
                 eid = int(d.get("EventID"))
             except (TypeError, ValueError):
                 continue
-            out = {"Channel": d.get("Channel") or "", "EventID": eid,
+            ch = d.get("Channel") or ""
+            if ch.lower() == "security":
+                ch = "Security"
+            out = {"Channel": ch, "EventID": eid,
                    "Provider_Name": d.get("SourceName", ""), "Computer": d.get("Hostname", ""),
                    "TimeCreated": d.get("@timestamp", ""), "EventRecordID": d.get("RecordNumber"),
                    "_file": str(path)}

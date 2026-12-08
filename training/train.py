@@ -36,7 +36,8 @@ RNG = random.Random(7)
 
 ATTACK_GROUP = {"evtx_attack_samples": "EVTX-ATTACK-SAMPLES", "evtx_to_mitre": "EVTX-to-MITRE-Attack",
                 "hayabusa_yamato": "Hayabusa+DeepBlueCLI", "deepbluecli": "Hayabusa+DeepBlueCLI",
-                "otrf": "OTRF Security-Datasets", "splunk": "Splunk attack_data", "atomic_evtx": "Atomic-EVTX"}
+                "otrf": "OTRF Security-Datasets", "splunk": "Splunk attack_data", "atomic_evtx": "Atomic-EVTX",
+                "otrf_campaign": "Whole-host campaigns", "atlasv2": "ATLASv2"}
 # fold k: (held-out attack dataset, held-out clean machines)
 FOLDS = [
     ("EVTX-ATTACK-SAMPLES", ["win10-client"]),
@@ -45,6 +46,8 @@ FOLDS = [
     ("Splunk attack_data", ["win2022-ad", "win7-x86"]),
     ("Hayabusa+DeepBlueCLI", ["win2022-evtx", "win2022-0-20348-azure"]),
     ("Atomic-EVTX", ["atomic-evtx-win10"]),   # attacks and clean logs from the same machine
+    ("Whole-host campaigns", []),             # OTRF APT29/APT3/LSASS campaigns, every log of an attacked host
+    ("ATLASv2", ["atlasv2-h1", "atlasv2-h2"]),  # attack day and benign days of the same two hosts
 ]
 # Held-out test sets that are not used for training: whole attacked machines (label 1).
 EXTRA_TESTS = {"comiset_lab": {}}
@@ -81,7 +84,8 @@ def load():
             if r["n_events"] == 0:
                 continue
             recs = r["records"]
-            if src == "atomic_evtx" and "T1070.001" not in name:
+            if (src == "atomic_evtx" and "T1070.001" not in name) or src == "atlasv2":
+                # (ATLASv2: each attack-scenario export also starts with a 1102 from the capture procedure)
                 # Capture artefact: every Atomic-EVTX recording starts with cleared logs, so "log cleared"
                 # identified the dataset, not the attack. Keep it only for the log-clearing tests.
                 recs = [x for x in recs if "log_cleared" not in x["f"]]
