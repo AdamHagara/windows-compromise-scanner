@@ -15,6 +15,7 @@ from fpdf.enums import WrapMode, XPos, YPos
 from fpdf.fonts import FontFace
 
 from . import __version__
+from .advice import advice
 from .model import sev_rank, technique_name
 from .report import ASSUMPTIONS, SEV_ORDER, _group, _mitre_matrix, _sev_counts
 
@@ -193,6 +194,21 @@ def _timeline(pdf: _Doc, findings):
     return True
 
 
+def _todo(res, groups, n: int = 5):
+    """Most severe findings with distinct advice, for the top of the report. Empty when the model sees no signs."""
+    if res.model and res.model.get("score", 100) < 30:
+        return []
+    out, seen = [], set()
+    for g in groups:   # sorted by severity, then hits
+        if sev_rank(g["severity"]) < 3 or len(out) >= n:
+            break
+        text = advice(g["techniques"])
+        if text not in seen:
+            seen.add(text)
+            out.append((g, text))
+    return out
+
+
 def to_pdf(res, max_groups: int = 150, max_examples: int = 3) -> bytes:
     from .rules import RULES
     groups = _group(res.findings)
@@ -214,6 +230,19 @@ def to_pdf(res, max_groups: int = 150, max_examples: int = 3) -> bytes:
     pdf.ln(5)
     pdf.para(verdict, size=28, bold=True, color=RED if red else BLACK, gap=1)
     pdf.para(lead, size=12)
+
+    # ---------------------------------------------------------------- what to check first
+    links: dict = {}   # rule id -> link to its details
+    todo = _todo(res, groups)
+    if todo:
+        pdf.h2("What to check first")
+        pdf.font()
+        with pdf.table(col_widths=(62, pdf.width - 62), first_row_as_headings=False) as t:
+            for g, text in todo:
+                r = t.row()
+                r.cell(_clean(g["title"]), style=FontFace(emphasis="BOLD", color=RED if g["severity"] == "critical"
+                                                          else None), link=links.setdefault(g["rule_id"], pdf.add_link()))
+                r.cell(_clean(text))
 
     # ---------------------------------------------------------------- summary
     pdf.h2("Summary")
@@ -258,7 +287,6 @@ def to_pdf(res, max_groups: int = 150, max_examples: int = 3) -> bytes:
 
     # ---------------------------------------------------------------- findings
     pdf.h2("Findings")
-    links = {}
     pdf.font()
     if not groups:
         pdf.para("No findings.")
@@ -268,7 +296,7 @@ def to_pdf(res, max_groups: int = 150, max_examples: int = 3) -> bytes:
             for c in ("Severity", "Rule", "Source", "Hits", "First seen (UTC)"):
                 h.cell(c, align="R" if c == "Hits" else None)
             for g in groups[:max_groups]:
-                links[g["rule_id"]] = pdf.add_link()
+                links.setdefault(g["rule_id"], pdf.add_link())
                 r = t.row()
                 r.cell(g["severity"], style=_sev_style(g["severity"]))
                 r.cell(_clean(g["title"]), link=links[g["rule_id"]])
@@ -313,6 +341,7 @@ def to_pdf(res, max_groups: int = 150, max_examples: int = 3) -> bytes:
         pdf.set_link(links[g["rule_id"]], page=pdf.page_no(), y=pdf.get_y())
         pdf.para(g["title"], size=12, bold=True, gap=0.8)
         pdf.para(g["explanation"], gap=1.5)
+        pdf.para(f"What to check: {advice(g['techniques'])}", gap=1.5)
         files = [f.replace("\\", "/").rsplit("/", 1)[-1] for f in g["files"]]
         kv = [("Severity", g["severity"]),
               ("Rule", f"{g['rule_id']} ({'built-in' if g['source'] == 'builtin' else 'Sigma'})")]
