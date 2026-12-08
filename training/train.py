@@ -254,8 +254,12 @@ def make_model():
     # Monotonic: more suspicious activity can never lower the score. Stops the model from learning
     # "this environment's normal noise means clean" patterns that do not transfer to other machines.
     mono = [1] * len(FEATURE_NAMES) if MONOTONIC else None
-    return HistGradientBoostingClassifier(max_iter=150, learning_rate=0.06, max_leaf_nodes=12,
-                                          min_samples_leaf=20, l2_regularization=1.0, random_state=0,
+    env = __import__("os").environ
+    return HistGradientBoostingClassifier(max_iter=int(env.get("WCS_ITER", 150)),
+                                          learning_rate=float(env.get("WCS_LR", 0.06)),
+                                          max_leaf_nodes=int(env.get("WCS_LEAVES", 12)),
+                                          min_samples_leaf=int(env.get("WCS_MINLEAF", 20)),
+                                          l2_regularization=float(env.get("WCS_L2", 1.0)), random_state=0,
                                           monotonic_cst=mono)
 
 

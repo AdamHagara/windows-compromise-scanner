@@ -205,12 +205,30 @@ def comiset_event(d: dict) -> dict | None:
     return _post(out)
 
 
-def iter_ndjson_gz(path):
-    """Events already normalized (e.g. by comiset_convert.py), one JSON per line, gzip."""
+_VOLATILE = {"TimeCreated", "EventRecordID", "ProcessId", "ProcessGuid", "SourceProcessGuid", "SourceProcessId",
+             "TargetProcessGuid", "TargetProcessId", "ParentProcessId", "ParentProcessGuid", "LogonGuid",
+             "SourceThreadId", "NewThreadId", "SourcePort", "UtcTime", "CreationUtcTime", "_file", "ThreadID",
+             "PreviousCreationUtcTime", "QueryResults", "ActivityID"}
+
+
+def iter_ndjson_gz(path, dedupe=True):
+    """Events already normalized (e.g. by comiset_convert.py), one JSON per line, gzip.
+
+    dedupe: drop repeats of an event that differs from an earlier one on the same day only in time, record
+    number, PIDs/GUIDs or ports (COMISET has millions of identical registry writes from one program). Rules
+    look at one event at a time, so repeats add no new hits; only per-flag counts get smaller."""
     import gzip
+    seen = set()
     with gzip.open(path, "rt", encoding="utf-8", errors="replace") as fh:
         for line in fh:
             try:
-                yield json.loads(line)
+                ev = json.loads(line)
             except ValueError:
                 continue
+            if dedupe:
+                key = hash((str(ev.get("TimeCreated", ""))[:10],
+                            tuple(sorted((k, str(v)) for k, v in ev.items() if k not in _VOLATILE))))
+                if key in seen:
+                    continue
+                seen.add(key)
+            yield ev

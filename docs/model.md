@@ -1,6 +1,59 @@
-# Compromise model (v1, experimental)
+# Compromise model (v1.2, experimental)
 
-Status 2026-12-07, evening: v1 replaces v0. Goal set by Adam: **a clean computer must not be called
+## v1.2 (2026-12-08)
+
+Same model type and verdicts as v1. The scanner shows a suspicion score 0-100 instead of the raw model
+output: a monotone mapping that puts the UNCLEAR threshold at 50 and the COMPROMISED threshold at 90. The raw
+output is not a probability (clean machines often reach 0.99), so it is no longer shown as a percentage.
+
+Changes since v1:
+
+- **Atomic-EVTX capture artefact removed.** Every Atomic-EVTX recording starts with cleared logs, so "log
+  cleared" identified that dataset. Adversarial validation (predict the source dataset from the features) found
+  it. Log-clear events are now dropped from those recordings, except for the log-clearing tests (T1070.001).
+- **More clean machines, 10 -> 24:** 14 PCs from COMISET (a university computer lab, July 2022, no attacks,
+  Sysmon; 8 days each), the lab VM after installing apps, user work, admin work and Windows Update, and a
+  GitHub Actions runner (a Packer-built image whose history has log clears, Defender switched off, test
+  signing and thousands of encoded PowerShell commands). Clean machines are spread over the 6 folds, so each
+  is scored by a model that never saw it.
+- **New held-out test: COMISET lab PC**, a Windows 10 machine attacked by a red team for 10 days (Remote Mouse
+  exploit, Mimikatz, pass-the-hash, privilege escalation). Never used for training.
+- **Density features:** most distinct rules / tactics inside any 10 min and 1 h window.
+- **Rules:** `-EncodedCommand` is decoded and graded by what the script contains (WCS-042, WCS-081).
+
+### Results (out-of-fold; F1 counts attack recordings vs clean machines and 1-24 h windows)
+
+| | v1 | v1.1 | v1.2 |
+|---|---|---|---|
+| Clean machines called COMPROMISED | 1 of 8 | 1 of 8 | **0 of 24** |
+| Clean machines UNCLEAR | 0 | 0 | 1 (GitHub runner, raw 0.995) |
+| Clean 1 h windows UNCLEAR or worse | 5 % | | 3 % |
+| Attacks UNCLEAR or worse | 45 % | 58 % | 46 % |
+| Attacks COMPROMISED | 8 % | 10 % | 1 % |
+| F1, UNCLEAR or worse counts as detected | 0.62 | 0.73 | 0.63 |
+| F1, only COMPROMISED counts | 0.15 | 0.19 | 0.02 |
+| Pooled AUC | | | 0.83 |
+| COMISET attacked PC (6 fold models) | | | raw 0.90-0.995: UNCLEAR in 2 of 6, otherwise NO SIGNS |
+
+Attacks flagged UNCLEAR or worse per dataset (v1.2): Atomic-EVTX 89 %, OTRF 59 %, Hayabusa 28 %,
+EVTX-ATTACK-SAMPLES 12 %, EVTX-to-MITRE 11 %, Splunk 7 %.
+
+What this means:
+
+- The priority holds on every clean machine we have, including the deliberately attack-like ones (PsExec -s,
+  procdump, certutil, Defender exclusion, image builds).
+- It costs detection. Most attack recordings are single techniques (one `whoami`, one `certutil` download),
+  and those look exactly like the admin activity in the clean set. No threshold separates them: at zero
+  clean-machine false alarms only 15 % of attacks score higher than the worst clean machine.
+- An F1 of 0.90 with zero false alarms on clean machines is out of reach with these features. Tuning the
+  gradient boosting (more trees, smaller leaves, stronger L2) did not change the AUC (0.83 both).
+- What should help next: scoring process chains instead of whole-machine counts (one malicious chain should
+  not be diluted by weeks of normal activity), a command-line model, and signer/path context for the actor
+  of LSASS access, remote threads and persistence.
+
+# v1
+
+Status 2026-12-07, evening: v1 replaces v0. Goal: **a clean computer must not be called
 compromised**, even at the cost of missing attacks. The scanner now gives three verdicts from the model:
 
 | Verdict | Model score | Meaning |
@@ -50,7 +103,7 @@ Atomic-EVTX fold (same machine for attacks and clean) 0.94.
 
 The one clean machine called COMPROMISED is win11-client-2023 (score 0.9996 when held out). Its logs contain
 2,400 LSASS accesses by an Avast installer running from %TEMP% and Process Explorer from Downloads, which is
-also what credential theft looks like. Adam's VM (never in training): 0.22, NO SIGNS (rules: COMPROMISED).
+also what credential theft looks like. The lab VM (never in training): 0.22, NO SIGNS (rules: COMPROMISED).
 
 **Reading:** false alarms on clean machines dropped a lot (rules 8 of 8 -> model 1 of 8), but the strict
 COMPROMISED verdict now catches only about 7–10 % of attacks; UNCLEAR or worse catches about 45 %. The
@@ -59,9 +112,8 @@ balance will move only with more clean data from real, lived-in machines.
 ## Next
 
 - **COMISET** (Zenodo 15375146, CC-BY): one month of Sysmon from a real university computer lab (~200 M
-  benign events) plus a red-team lab with per-event labels. Being downloaded on the notebook (Zenodo is not
-  reachable from the cloud).
-- Attacks and clean logs from Adam's VM (Atomic Red Team), in progress.
+  benign events) plus a red-team lab with per-event labels. Not yet added.
+- Attacks and clean logs from the lab VM (Atomic Red Team), in progress.
 
 ---
 
@@ -100,7 +152,7 @@ attack".
 | attack | OTRF Security-Datasets, atomic/windows/*/host | 116 recordings | |
 | attack | Splunk attack_data, attack_techniques + apt_simulations, Windows XML logs < 20 MB | 675 folders | |
 | clean | NextronSystems evtx-baseline (win10, win11, win11-2023, win7, 2022, 2022-AD, 2022-Azure) | 7 machines | 4.9 M |
-| clean, held out | Adam's lab VM (collector bundle, Win11 26H2, Sysmon) | 1 machine | 19 k |
+| clean, held out | Lab VM (collector bundle, Win11 26H2, Sysmon) | 1 machine | 19 k |
 
 6.55 M events in total. Extraction (rules + Sigma at level low on every event) took 53 min on 4 cores.
 
@@ -159,7 +211,7 @@ Share of samples flagged. For attacks higher is better, for clean samples lower 
 
 \* Meaningless on its own: the rules already flag the clean background alone.
 
-Adam's VM (never used in training): final model 0.69 (below threshold, "not compromised"); the five fold
+The lab VM (never used in training): final model 0.69 (below threshold, "not compromised"); the five fold
 models gave 0.51, 0.80, 0.89, 0.95, 0.99, so the result is unstable. The rules say COMPROMISED.
 
 ### Conclusions
@@ -183,7 +235,7 @@ models gave 0.51, 0.80, 0.89, 0.95, 0.99, so the result is unstable. The rules s
 
 All 7 public clean machines are freshly installed lab VMs: software installs, audit policy changes, log
 clearing, Defender configuration, Sysmon in trace mode. That is exactly what an attacker's persistence and
-defense evasion look like. Adam's VM is the same (setup script, collector run). A real, lived-in PC looks
+defense evasion look like. The lab VM is the same (setup script, collector run). A real, lived-in PC looks
 different, and we have none.
 
 ## What would fix it (in order of value)

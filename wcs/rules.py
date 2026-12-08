@@ -506,6 +506,37 @@ def r_parent_child(ev):
 
 
 ENC_RE = re.compile(r"\s[-/]e(c|n|nc|nco|ncod|ncode|ncoded|ncodedc\w*)?\s+[a-z0-9+/=]{16,}", re.I)
+ENC_ARG_RE = re.compile(r"\s[-/]e(?:c|n|nc|nco|ncod|ncode|ncoded|ncodedc\w*)?\s+([a-z0-9+/=]{16,})", re.I)
+
+
+def decode_enc(text: str) -> str | None:
+    """Decoded -EncodedCommand payload (UTF-16LE Base64), or None if absent or not decodable."""
+    import base64
+    import binascii
+    m = ENC_ARG_RE.search(" " + text)
+    if not m:
+        return None
+    b = m.group(1)
+    try:
+        out = base64.b64decode(b + "=" * (-len(b) % 4), validate=False).decode("utf-16le")
+    except (binascii.Error, UnicodeDecodeError, ValueError):
+        return None
+    printable = sum(c.isprintable() or c in "\r\n\t" for c in out)
+    return out if out and printable / len(out) > 0.95 else None
+
+
+def enc_severity(text: str) -> str:
+    """Severity of an -EncodedCommand: high if the payload cannot be decoded or holds a high indicator,
+    otherwise the strongest indicator in the decoded script (installers, Packer and management agents
+    encode harmless scripts)."""
+    dec = decode_enc(text)
+    if dec is None or ENC_RE.search(" " + dec):
+        return "high"
+    sev = [h[0] for h in _ps_match(dec)]
+    for level in ("critical", "high", "medium"):
+        if level in sev:
+            return "high" if level == "critical" else level
+    return "low"
 
 
 @rule("WCS-042", "PowerShell with an encoded command", "high", ["T1059.001", "T1027"],
@@ -514,6 +545,11 @@ ENC_RE = re.compile(r"\s[-/]e(c|n|nc|nco|ncod|ncode|ncoded|ncodedc\w*)?\s+[a-z0-
 def r_ps_encoded(ev):
     if is_proc_creation(ev) and basename(g(ev, "Image")) in ("powershell.exe", "pwsh.exe"):
         if ENC_RE.search(" " + g(ev, "CommandLine")):
+            sev = enc_severity(g(ev, "CommandLine"))
+            if sev != "high":
+                return {"severity": sev,
+                        "explanation": "Encoded PowerShell command; the decoded script has no strong attack "
+                                       "indicator."}
             return {}
 
 
@@ -1170,7 +1206,7 @@ def r_ps_classic(ev):
         text = " ".join(g(ev, k) for k in ("Data", "Payload", "ContextInfo", "HostApplication"))
         hits = _ps_match(text)
         if ENC_RE.search(" " + text):
-            hits.append(("high", ["T1027"], "Encoded command (-EncodedCommand)", "-enc"))
+            hits.append((enc_severity(text), ["T1027"], "Encoded command (-EncodedCommand)", "-enc"))
         hits = [h for h in hits if h[0] != "low"]
         if hits:
             top = max(hits, key=lambda h: sev_rank(h[0]))
