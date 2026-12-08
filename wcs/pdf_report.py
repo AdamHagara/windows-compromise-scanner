@@ -139,6 +139,8 @@ def _verdict(res):
         label, advice = band(m["score"])
         lead = (f"Suspicion score {score_text(m)}. Bands: 0-29 no signs, 30-49 low, 50-69 suspicious, "
                 f"70-89 highly suspicious, 90-100 compromised. The score is not a probability. {advice}")
+        if m.get("smoking_guns"):
+            lead += " Direct evidence of attack tools: " + "; ".join(m["smoking_guns"][:5]) + "."
         return f"{label}: {score_text(m)}", lead, m["score"] >= 90
     v, why = res.verdict()
     return v.capitalize(), why, v == "COMPROMISED"
