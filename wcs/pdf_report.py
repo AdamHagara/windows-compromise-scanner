@@ -379,6 +379,8 @@ def to_pdf(res, max_groups: int = 150, max_examples: int = 3) -> bytes:
              f"rules and {res.sigma_rules:,} SigmaHQ rules."
              + (" A gradient-boosted model trained on labelled attack and clean logs scores the rule matches "
                 "and event counts; its score sets the verdict." if res.model else ""))
+    pdf.para("It does not scan files like an antivirus. Malware that only sits on disk, or leaves no trace in "
+             "the event logs, is not found.")
     pdf.para("Sigma rules: SigmaHQ (github.com/SigmaHQ/sigma), Detection Rule License 1.1. Rule authors are "
              "named with each Sigma finding and in THIRD_PARTY_NOTICES.txt.")
 
