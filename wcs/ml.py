@@ -103,6 +103,31 @@ def display_score(p: float, t_unclear: float, t_comp: float) -> float:
     return round(min(100.0, 90.0 + 10.0 * (z - zc) / 4.0), 1)
 
 
+_GUNS = None
+
+
+def smoking_guns() -> dict:
+    """Sigma rule id -> title for rules that are direct evidence of an attack (wcs/data/smoking_guns.json)."""
+    global _GUNS
+    if _GUNS is None:
+        import json
+        from pathlib import Path
+        p = Path(__file__).with_name("data") / "smoking_guns.json"
+        _GUNS = json.loads(p.read_text(encoding="utf-8"))["rules"] if p.exists() else {}
+    return _GUNS
+
+
+def gun_hits(records) -> list[str]:
+    guns = smoking_guns()
+    found = []
+    for r in records:
+        for h in r.get("h", ()):
+            rid = h[1][6:] if str(h[1]).startswith("SIGMA:") else None
+            if rid in guns and guns[rid] not in found:
+                found.append(guns[rid])
+    return found
+
+
 def assess(records, model=None) -> dict:
     """Model verdict for all records of one machine."""
     m = model or load_model()
@@ -118,8 +143,16 @@ def assess(records, model=None) -> dict:
         verdict = "UNCLEAR"
     else:
         verdict = "NO SIGNS OF COMPROMISE"
-    return {"probability": p, "score": display_score(p, t_unclear, t_comp), "threshold": t_unclear, "threshold_compromised": t_comp, "verdict": verdict,
-            "compromised": verdict == "COMPROMISED", "top_features": contributions(x, m)}
+    score = display_score(p, t_unclear, t_comp)
+    # A hack tool or credential-theft rule is direct evidence: it lifts the verdict one step (never from
+    # nothing straight to COMPROMISED, so one noisy rule alone cannot condemn a clean machine).
+    guns = gun_hits(records)
+    if guns and verdict == "UNCLEAR":
+        verdict, score = "COMPROMISED", max(score, 90.0)
+    elif guns and verdict == "NO SIGNS OF COMPROMISE":
+        verdict, score = "UNCLEAR", max(score, 50.0)
+    return {"probability": p, "score": score, "threshold": t_unclear, "threshold_compromised": t_comp, "verdict": verdict,
+            "compromised": verdict == "COMPROMISED", "smoking_guns": guns, "top_features": contributions(x, m)}
 
 
 VERDICT_TEXT = {
