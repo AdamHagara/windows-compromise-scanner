@@ -81,6 +81,7 @@ def to_json(res: ScanResult) -> str:
         "tool": "Windows Compromise Scanner", "version": __version__,
         "generated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "verdict": v, "verdict_reason": why,
+        "model": res.model,   # model verdict and 0-100 suspicion score (None without Sigma rules)
         "summary": {"files": len(res.files), "events": res.events, "computers": dict(res.computers),
                     "first": res.first, "last": res.last, "sigma_rules": res.sigma_rules,
                     "severity_counts": _sev_counts(res.findings)},
