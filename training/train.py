@@ -37,7 +37,8 @@ RNG = random.Random(7)
 ATTACK_GROUP = {"evtx_attack_samples": "EVTX-ATTACK-SAMPLES", "evtx_to_mitre": "EVTX-to-MITRE-Attack",
                 "hayabusa_yamato": "Hayabusa+DeepBlueCLI", "deepbluecli": "Hayabusa+DeepBlueCLI",
                 "otrf": "OTRF Security-Datasets", "splunk": "Splunk attack_data", "atomic_evtx": "Atomic-EVTX",
-                "otrf_campaign": "Whole-host campaigns", "atlasv2": "ATLASv2"}
+                "otrf_campaign": "Whole-host campaigns", "atlasv2": "ATLASv2",
+                "comiset_attacked": "Whole-host campaigns", "bots": "Splunk BOTS"}
 # fold k: (held-out attack dataset, held-out clean machines)
 FOLDS = [
     ("EVTX-ATTACK-SAMPLES", ["win10-client"]),
@@ -48,6 +49,7 @@ FOLDS = [
     ("Atomic-EVTX", ["atomic-evtx-win10"]),   # attacks and clean logs from the same machine
     ("Whole-host campaigns", []),             # OTRF APT29/APT3/LSASS campaigns, every log of an attacked host
     ("ATLASv2", ["atlasv2-h1", "atlasv2-h2"]),  # attack day and benign days of the same two hosts
+    ("Splunk BOTS", "bots"),                    # attacked and clean workstations of the same company
 ]
 # Held-out test sets that are not used for training: whole attacked machines (label 1).
 EXTRA_TESTS = {"comiset_lab": {}}
@@ -389,9 +391,12 @@ def main():
     vm_scores = []
     extra_scores = []
     # clean machines not named in FOLDS (e.g. COMISET lab PCs) are spread over the folds as extra test machines
-    named = {m for _, ms in FOLDS for m in ms}
+    # a string instead of a list names a machine prefix (all clean BOTS workstations go to the BOTS fold)
+    fold_def = [(g, sorted(m for m in machines if m.startswith(ms)) if isinstance(ms, str) else ms)
+                for g, ms in FOLDS if g in attacks]
+    named = {m for _, ms in fold_def for m in ms}
     extra = sorted(m for m in machines if m not in named)
-    folds = [(g, list(ms) + extra[i::len(FOLDS)]) for i, (g, ms) in enumerate(FOLDS)]
+    folds = [(g, list(ms) + extra[i::len(fold_def)]) for i, (g, ms) in enumerate(fold_def)]
     for fi, (att_g, ben_m) in enumerate(folds):
         rng = random.Random(fi)
         tr_g = [g for g in attacks if g != att_g]
