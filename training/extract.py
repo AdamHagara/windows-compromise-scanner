@@ -148,6 +148,20 @@ def _safe(s):
     return "".join(c if c.isalnum() or c in "-_." else "_" for c in s)[:150]
 
 
+# COMISET "real environment" host that ran Atomic Red Team on 2022-07-05 (Mimikatz over PsExec, gsecdump,
+# reg save HKLM\SAM): an attacked machine, not a clean one.
+COMISET_ATTACKED = {"desktop-mh88805"}
+
+
+# Splunk BOTS: Windows hosts whose own logs show the attacker (PowerShell Empire stagers, hdoor.exe,
+# "svcvnc" account, ...). Checked by reading every host's command lines.
+BOTS_ATTACKED = {"bots3": {"fyodor-l", "abungst-l", "bstoll-l"},
+                 "bots2": {"wrk-klagerf", "wrk-btun", "venus", "mercury"}}
+# bots3 sepm: Symantec server, a few hundred AV console records. bots2 wrk-aturing: the BOTS v2 insider
+# (data theft through normal tools): neither clearly clean nor attacked in its event logs.
+BOTS_SKIP = {"bots3": {"sepm"}, "bots2": {"wrk-aturing"}}
+
+
 def jobs():
     J = []
     # attack sources ------------------------------------------------------------------------------
@@ -218,8 +232,8 @@ def jobs():
             by_host.setdefault(f.name.split("__")[0], []).append(str(f))
         for host, files in sorted(by_host.items()):
             name = host.split(".")[0]
-            label = 1 if split == "comiset_lab" else 0
-            src = prefix + name if label == 0 else "comiset_lab"
+            label = 1 if split == "comiset_lab" or name in COMISET_ATTACKED else 0
+            src = prefix + name if label == 0 else ("comiset_lab" if split == "comiset_lab" else "comiset_attacked")
             for s, f in enumerate(files):
                 J.append((src, _safe(name), label, "ndjson", [f], s, len(files)))
     # ATLASv2 (two Windows 7 hosts): four benign days per host = clean machines, ten attack scenarios = attacks
@@ -231,6 +245,18 @@ def jobs():
                 J.append(("benign_atlasv2-" + n.split("_")[1], n, 0, "ndjson", [str(f)], 0, 1))
             elif n.startswith("attack_"):
                 J.append(("atlasv2", n, 1, "ndjson", [str(f)], 0, 1))
+    # Splunk BOTS v2/v3 (bots_pass.py + bots_convert.py): one file per Windows host. Hosts with attacker
+    # activity in their own logs are attacked machines; the other workstations of the same company are clean.
+    for ver_dir in sorted((D / "bots").glob("bots*")):
+        for f in sorted(ver_dir.glob("*.ndjson.gz")):
+            host = f.name.split(".")[0]
+            if f.stat().st_size < 20_000 or host in BOTS_SKIP.get(ver_dir.name, ()):
+                continue
+            name = f"{ver_dir.name}-{host}"
+            if host in BOTS_ATTACKED.get(ver_dir.name, ()):
+                J.append(("bots", name, 1, "ndjson", [str(f)], 0, 1))
+            else:
+                J.append(("benign_" + name, name, 0, "ndjson", [str(f)], 0, 1))
     vm = D / "vm"
     if vm.exists():
         for f in sorted(vm.rglob("*.evtx")):
