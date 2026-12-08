@@ -7,7 +7,7 @@ $ErrorActionPreference = 'Continue'
 $ProgressPreference = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-Add-MpPreference -ExclusionPath 'C:\AtomicRedTeam', "$env:TEMP\ART", 'C:\Users\Public\ART'
+Add-MpPreference -ExclusionPath 'C:\AtomicRedTeam', "$env:TEMP\ART", 'C:\Users\Public\ART', "$env:TEMP\artrepo", "$env:TEMP\art.zip"
 # PowerShell Gallery answered 403 on 2026-12-07, so powershell-yaml comes from its GitHub repo
 # (it ships the compiled DLLs in lib/).
 $mod = 'C:\Program Files\WindowsPowerShell\Modules\powershell-yaml'
@@ -20,15 +20,34 @@ if (-not (Get-Module -ListAvailable powershell-yaml)) {
 }
 Import-Module powershell-yaml -Force
 
-IEX (IWR 'https://raw.githubusercontent.com/redcanaryco/invoke-atomicredteam/master/install-atomicredteam.ps1' -UseBasicParsing)
-Install-AtomicRedTeam -getAtomics -Force -InstallPath 'C:\AtomicRedTeam'
+# Not using install-atomicredteam.ps1: it calls Install-Module (PSGallery, NuGet prompt), which
+# hangs without a console. Both repositories are fetched as GitHub zips instead.
+$art = 'C:\AtomicRedTeam'
+New-Item -ItemType Directory -Force $art | Out-Null
+if (-not (Test-Path "$art\invoke-atomicredteam\Invoke-AtomicRedTeam.psd1")) {
+    Invoke-WebRequest 'https://github.com/redcanaryco/invoke-atomicredteam/archive/refs/heads/master.zip' -OutFile "$env:TEMP\iart.zip" -UseBasicParsing
+    Expand-Archive "$env:TEMP\iart.zip" "$env:TEMP\iart" -Force
+    Move-Item "$env:TEMP\iart\invoke-atomicredteam-master" "$art\invoke-atomicredteam" -Force
+}
+if (-not (Test-Path "$art\atomics\T1003")) {
+    Invoke-WebRequest 'https://github.com/redcanaryco/atomic-red-team/archive/refs/heads/master.zip' -OutFile "$env:TEMP\art.zip" -UseBasicParsing
+    Expand-Archive "$env:TEMP\art.zip" "$env:TEMP\artrepo" -Force
+    Move-Item "$env:TEMP\artrepo\atomic-red-team-master\atomics" "$art\atomics" -Force
+    Remove-Item "$env:TEMP\artrepo", "$env:TEMP\art.zip" -Recurse -Force
+}
 Import-Module 'C:\AtomicRedTeam\invoke-atomicredteam\Invoke-AtomicRedTeam.psd1' -Force
 
 $groups = Get-Content $GroupsFile -Raw | ConvertFrom-Json
 $all = $groups.PSObject.Properties.Value | ForEach-Object { $_ } | Sort-Object -Unique
 foreach ($t in $all) {
     Write-Output "== prereqs $t"
-    try { Invoke-AtomicTest $t -GetPrereqs -PathToAtomicsFolder 'C:\AtomicRedTeam\atomics' 2>&1 | Out-String | Write-Output }
-    catch { Write-Output "   failed: $($_.Exception.Message)" }
+    # in a job with a time limit: some prerequisite steps prompt (e.g. Install-Module) and would hang
+    $job = Start-Job -ArgumentList $t -ScriptBlock {
+        param($t)
+        Import-Module 'C:\AtomicRedTeam\invoke-atomicredteam\Invoke-AtomicRedTeam.psd1' -Force
+        Invoke-AtomicTest $t -GetPrereqs -PathToAtomicsFolder 'C:\AtomicRedTeam\atomics' 2>&1 | Out-String
+    }
+    if (Wait-Job $job -Timeout 300) { Receive-Job $job | Write-Output } else { Write-Output '   timed out after 300 s'; Stop-Job $job }
+    Remove-Job $job -Force
 }
 Write-Output 'done'
