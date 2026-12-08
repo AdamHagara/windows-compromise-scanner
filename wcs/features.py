@@ -85,6 +85,23 @@ def _s(ev, k) -> str:
     return "" if v is None else str(v)
 
 
+_CN_USER = re.compile(r"\\users\\[^\\\s\"]+", re.I)
+_CN_GUID = re.compile(r"\{?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\}?", re.I)
+_CN_NUM = re.compile(r"(?<![a-z])(0x)?[0-9a-f]*[0-9][0-9a-f]{3,}", re.I)
+_CN_WS = re.compile(r"\s+")
+
+
+def cmd_norm(cmd: str, image: str = "", parent: str = "") -> str:
+    """Command line for the command-line model: parent and image names, lower case, user names, GUIDs and long
+    numbers replaced, at most 400 characters. Uses the image name when the command line was not logged."""
+    c = (cmd or _base(image.lower()) or "").lower()
+    c = _CN_USER.sub(r"\\users\\u", c)
+    c = _CN_GUID.sub("<g>", c)
+    c = _CN_NUM.sub("<n>", c)
+    c = _CN_WS.sub(" ", c).strip()
+    return f"{_base(parent.lower())} > {c}"[:400]
+
+
 def _proc_flags(ev, F, keys):
     img = _s(ev, "Image").lower()
     par = _s(ev, "ParentImage").lower()
@@ -137,6 +154,7 @@ def _proc_flags(ev, F, keys):
             F.append("proc_renamed")
     if pb and b:
         keys["pair"] = f"{pb}>{b}"
+    keys["cl"] = cmd_norm(cmd, img, par)
 
 
 def event_flags(ev) -> tuple[list[str], dict]:

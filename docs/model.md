@@ -47,6 +47,11 @@ What this means:
   clean-machine false alarms only 15 % of attacks score higher than the worst clean machine.
 - An F1 of 0.90 with zero false alarms on clean machines is out of reach with these features. Tuning the
   gradient boosting (more trees, smaller leaves, stronger L2) did not change the AUC (0.83 both).
+- Tried after v1.2, not adopted: a command-line model (hashed character 3-5-grams of every process command
+  line, logistic regression, stacked out-of-fold so the host model never sees scores on its own training
+  attacks; `wcs/cmdline.py`, `WCS_CMD=1` in training). On its own it separates attack recordings from clean
+  samples with AUC 0.73; added to the host model the pooled AUC went from 0.833 to 0.826 and clean machines
+  stayed at 0 of 24 COMPROMISED. Kept in the code for later work, switched off.
 - What should help next: scoring process chains instead of whole-machine counts (one malicious chain should
   not be diluted by weeks of normal activity), a command-line model, and signer/path context for the actor
   of LSASS access, remote threads and persistence.

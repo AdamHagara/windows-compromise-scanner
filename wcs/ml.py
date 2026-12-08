@@ -23,6 +23,8 @@ def load_model(path: str | None = None) -> dict:
         raise ValueError("unknown model format")
     if m["features"] != FEATURE_NAMES:
         raise ValueError("model was trained with a different feature set; retrain it")
+    if m.get("cmd"):
+        m["cmd"]["w"] = {int(k): v for k, v in m["cmd"]["w"].items()}
     return m
 
 
@@ -104,6 +106,8 @@ def display_score(p: float, t_unclear: float, t_comp: float) -> float:
 def assess(records, model=None) -> dict:
     """Model verdict for all records of one machine."""
     m = model or load_model()
+    from .cmdline import score_records
+    score_records(records, m.get("cmd"))
     x = aggregate(records, context(m))
     p = probability(x, m)
     t_unclear = m["threshold"]

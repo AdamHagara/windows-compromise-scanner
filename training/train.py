@@ -162,6 +162,8 @@ def featurize(samples, ctx):
 
 MONOTONIC = bool(int(__import__("os").environ.get("WCS_MONO", "0")))  # tried: worse (docs/model.md)
 USE_NOVEL = bool(int(__import__("os").environ.get("WCS_NOVEL", "0")))  # off: it hurt in CV (docs/model.md)
+# Command-line model as extra features (needs wcs.features cmd_* features): tried 2026-12-08, no gain
+USE_CMD = bool(int(__import__("os").environ.get("WCS_CMD", "0")))
 USE_PAIRS = bool(int(__import__("os").environ.get("WCS_PAIRS", "0")))
 
 
@@ -202,6 +204,81 @@ def rules_verdict(records, skip=frozenset()):
     if med:
         return 1
     return 0
+
+
+# ------------------------------------------------------------------------------------------------
+# Command-line model (wcs.cmdline), stacked: training samples get out-of-fold command-line scores, so the host
+# model does not learn to trust scores that memorised the training attacks.
+EXTRA_UNITS = {}
+CMD = {}   # "texts", "index", "X", "units"
+
+
+def cmd_prepare(attacks, machines):
+    from wcs.cmdline import matrix
+    units = {}
+    for g, recs in attacks.items():
+        units[g] = (1, [r for _, rr, _ in recs for r in rr])
+    for m, d in machines.items():
+        units["benign:" + m] = (0, d["records"])
+    texts = sorted({r["k"]["cl"] for _, rr in units.values() for r in rr if "cl" in r["k"]})
+    index = {t: i for i, t in enumerate(texts)}
+    CMD.update(texts=texts, index=index, units=units)
+    print(f"command lines: {len(texts)} unique", flush=True)
+    CMD["X"] = matrix(texts)
+
+
+def _cmd_fit(unit_names, C=1.0):
+    from wcs.cmdline import fit
+    rows, lab, w = [], [], []
+    for u in unit_names:
+        label, recs = CMD["units"][u]
+        ids = sorted({CMD["index"][r["k"]["cl"]] for r in recs if "cl" in r["k"]})
+        if not ids:
+            continue
+        rows += ids
+        lab += [label] * len(ids)
+        w += [1.0 / len(ids)] * len(ids)
+    lab, w = np.array(lab), np.array(w)
+    for c in (0, 1):
+        w[lab == c] /= max(w[lab == c].sum(), 1e-9)
+    return fit(CMD["X"][rows], lab, w * len(w), C=C)
+
+
+def _cmd_score(unit_names, model):
+    from wcs.cmdline import predict
+    for u in unit_names:
+        recs = CMD["units"][u][1]
+        ids = sorted({CMD["index"][r["k"]["cl"]] for r in recs if "cl" in r["k"]})
+        if not ids:
+            continue
+        sc = dict(zip(ids, predict(CMD["X"][ids], model)))
+        for r in recs:
+            if "cl" in r["k"]:
+                r["cs"] = float(sc[CMD["index"][r["k"]["cl"]]])
+
+
+def cmd_stack(train_units, test_units, k=5):
+    """Out-of-fold scores for training units, full-model scores for test units. Returns the full model."""
+    tr = sorted(train_units)
+    for i in range(k):
+        part = tr[i::k]
+        _cmd_score(part, _cmd_fit([u for u in tr if u not in part]))
+    full = _cmd_fit(tr)
+    _cmd_score(sorted(test_units), full)
+    return full
+
+
+def _cmd_extra():
+    from wcs.cmdline import matrix
+    extra_texts = sorted({r["k"]["cl"] for _, rr in EXTRA_UNITS.values() for r in rr if "cl" in r["k"]}
+                         - set(CMD["index"]))
+    if extra_texts:
+        from scipy.sparse import vstack
+        base = len(CMD["texts"])
+        CMD["texts"] += extra_texts
+        CMD["index"].update({t: base + i for i, t in enumerate(extra_texts)})
+        CMD["X"] = vstack([CMD["X"], matrix(extra_texts)]).tocsr()
+    CMD["units"].update(EXTRA_UNITS)
 
 
 def build(attacks_by_group, machines, groups, mach_names, mix_pool_names, rng):
@@ -290,6 +367,15 @@ def pick_threshold(S, X, y, w, target_fpr=0.05, return_both=False):
 
 def main():
     attacks, machines, vm = load()
+    if USE_CMD:
+        cmd_prepare(attacks, machines)
+    for tname, recs_by in (EXTRA_TESTS.items() if USE_CMD else ()):
+        for hn, recs in recs_by.items():
+            EXTRA_UNITS["x:" + tname + hn] = (1, recs)
+    if USE_CMD:
+        EXTRA_UNITS["x:vm"] = (0, vm["records"])
+        _cmd_extra()
+
     print({g: len(v) for g, v in attacks.items()}, {m: v["n_events"] for m, v in machines.items()},
           "vm", vm["n_events"], flush=True)
     from sklearn.metrics import roc_auc_score
@@ -309,6 +395,9 @@ def main():
         Str = build(attacks, machines, tr_g, tr_m, tr_m, rng)
         Ste = build(attacks, machines, [att_g], ben_m, ben_m, rng)
         ctx = make_context(machines, tr_m)
+        if USE_CMD:
+            cmd_stack(tr_g + ["benign:" + m for m in tr_m], [att_g] + ["benign:" + m for m in ben_m] +
+                      list(EXTRA_UNITS))
         Xtr, Xte = featurize(Str, ctx), featurize(Ste, ctx)
         ytr = np.array([s[3] for s in Str])
         yte = np.array([s[3] for s in Ste])
@@ -343,6 +432,8 @@ def main():
     rng = random.Random(99)
     Sall = build(attacks, machines, list(attacks), list(machines), list(machines), rng)
     ctx = make_context(machines, list(machines))
+    cmd_full = cmd_stack(list(attacks) + ["benign:" + m for m in machines], list(EXTRA_UNITS)) if USE_CMD \
+        else None
     Xall = featurize(Sall, ctx)
     yall = np.array([s[3] for s in Sall])
     wall = weights(Sall)
@@ -353,7 +444,7 @@ def main():
     pv = None
     if vm["n_events"]:
         pv = float(clf.predict_proba(featurize([("vm", "vm", vm["records"])], ctx))[:, 1][0])
-    export(clf, thr_final, OUT / "model.json", ctx, thr_c)
+    export(clf, thr_final, OUT / "model.json", ctx, thr_c, cmd_full)
     json.dump({"folds": fold_summ, "vm_cv_scores": vm_scores, "extra_tests": extra_scores, "vm_final": pv, "thr_train": thr,
                "thr_cv_median": thr_cv, "thr_final": thr_final, "thr_comp_final": thr_c,
                "n_samples": len(Sall)}, open(OUT / "cv_summary.json", "w"), indent=1)
@@ -370,7 +461,7 @@ def main():
     print("final thr", thr_final, "vm", pv)
 
 
-def export(clf, thr, path, ctx, thr_comp=None):
+def export(clf, thr, path, ctx, thr_comp=None, cmd=None):
     trees = []
     for it in clf._predictors:
         nodes = it[0].nodes
@@ -387,7 +478,8 @@ def export(clf, thr, path, ctx, thr_comp=None):
              "threshold_compromised": thr_comp if thr_comp is not None else thr,
              "common_rules": sorted(ctx["common_rules"]),
              "common_pairs": sorted(ctx["common_pairs"]) if ctx["common_pairs"] is not None else None,
-             "trees": trees}
+             "trees": trees,
+             "cmd": {k: v for k, v in cmd.items() if not k.startswith("_")} if cmd else None}
     path.write_text(json.dumps(model, separators=(",", ":")))
 
 
