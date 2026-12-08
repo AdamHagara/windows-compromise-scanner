@@ -6,6 +6,15 @@ rule findings, each with a MITRE ATT&CK technique, explain it.
 
 Experimental. Built to avoid false alarms on clean machines, at the cost of missing many attacks.
 
+## What it finds and what it misses
+
+It looks for what attackers do on Windows, as recorded in the event logs: programs that start themselves
+(services, scheduled tasks, Run keys), password theft, hidden or encoded PowerShell, remote access, turned-off
+security tools, deleted logs and known hacking tools. Spyware that behaves like this is found too.
+
+It does not scan files like an antivirus. Malware that only sits on disk, or does something that leaves no
+trace in the logs, is not found. Use it next to an antivirus, not instead of one.
+
 ## Download and run
 
 1. Download `WCS.exe` from [Releases](https://github.com/AdamHagara/windows-compromise-scanner/releases/latest).
