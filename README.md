@@ -4,7 +4,7 @@ Checks whether a Windows machine shows signs of compromise. It reads the event l
 rules and ~2,400 SigmaHQ rules over them, and a gradient-boosted model turns the results into a verdict. The
 rule findings, each with a MITRE ATT&CK technique, explain it.
 
-Experimental. Built to avoid false alarms on clean machines, at the cost of missing many attacks.
+Experimental. Results of the current model are below and in [docs/model.md](docs/model.md).
 
 ## What it finds and what it misses
 
@@ -45,23 +45,35 @@ python -m wcs scan WCS_HOST_20261207.zip --sigma sigma/rules/windows --out repor
 
 Output: `report.html`, `report.md`, `report.json`.
 
-| Verdict | Model score |
+| Verdict | Suspicion score (0-100) |
 |---|---|
-| COMPROMISED | ≥ 0.999 (above every clean machine in validation) |
-| UNCLEAR | 0.990 to 0.999 (review the findings) |
-| NO SIGNS OF COMPROMISE | < 0.990 |
+| COMPROMISED | 90-100 (above every clean machine in validation) |
+| UNCLEAR | 50-89 (review the findings) |
+| NO SIGNS OF COMPROMISE | 0-49 |
+
+A hit from a known hack tool or credential-theft rule (`wcs/data/smoking_guns.json`) raises the verdict
+one step.
 
 ## Results
 
-Tested on attack datasets and clean machines the model never saw (6 folds, 2,460 attack recordings,
-8 clean machines):
+Model v1.4, cross-validated: each test fold holds out a whole data source together with its clean
+machines, so every number below comes from machines the model did not train on. 2,500 attack recordings,
+44 whole attacked computers, 34 clean computers.
 
-- Clean whole machines called COMPROMISED: 1 of 8 (rules alone: 8 of 8).
-- Attacks called COMPROMISED: 7 to 10 %. UNCLEAR or worse: about 45 %.
+| | Result |
+|---|---|
+| Attacked computers flagged (UNCLEAR or COMPROMISED) | 28 of 44 |
+| Attacked computers called COMPROMISED | 13 of 44 |
+| Clean computers called COMPROMISED | 0 of 34 |
+| Clean computers called UNCLEAR | 2 of 34 |
+| F1, attack recordings vs clean machines (UNCLEAR or worse) | 0.77 |
+
+The numbers change with every model version; docs/model.md keeps the history.
 
 ## Limits
 
-- Most clean training machines are fresh lab VMs. More logs from normally used PCs would help most.
+- Clean machines: lab VMs, university lab PCs (COMISET), company workstations (Splunk BOTS) and a GitHub
+  Actions runner. Logs from more everyday PCs would help most.
 - A clean result from incomplete logs (no Sysmon, no process auditing) means little; the report lists
   what is missing.
 
