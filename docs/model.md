@@ -1,4 +1,32 @@
-# Compromise model (v1.2, experimental)
+# Compromise model (v1.3, experimental)
+
+## v1.3 (2026-12-08, morning)
+
+v1.2 plus whole attacked machines, so the model also learns from complete logs of hacked hosts, not only
+from short single-technique captures:
+
+- **OTRF compound campaigns** (MIT): APT29 evaluation day 1 and 2 (4 hosts each), APT3 with Empire (4 hosts)
+  and CALDERA (1 host), seven Metasploit LSASS credential-dumping campaigns. 20 attacked hosts, all their logs.
+- **ATLASv2** (Riddle et al. 2024, two Windows 7 hosts): four days of normal work per host (2 clean machines)
+  and 16 attack scenarios on the fifth day. Each attack export starts with a cleared Security log from the
+  capture procedure; those events are dropped, like in Atomic-EVTX.
+- Two new folds: "Whole-host campaigns" and "ATLASv2" (the ATLASv2 attacks are tested together with the
+  benign days of the same hosts).
+
+Results, out-of-fold (8 folds):
+
+| | v1.2 | v1.3 |
+|---|---|---|
+| Clean machines called COMPROMISED | 0 of 24 | **0 of 26** |
+| Clean machines UNCLEAR | 1 | 2 (GitHub runner; one COMISET PC) |
+| Whole attacked machines UNCLEAR or worse | | 18 of 36 |
+| Whole attacked machines COMPROMISED | | 3 of 36 |
+| F1 on whole machines, UNCLEAR or worse = detected | | 0.64 |
+| F1 on all samples, UNCLEAR or worse = detected | 0.63 | 0.66 |
+| COMISET red-team PC (8 fold models) | mostly NO SIGNS | UNCLEAR in 3 of 8 |
+
+The F1 target of 0.90 is still out of reach without calling clean machines compromised.
+
 
 ## v1.2 (2026-12-08)
 

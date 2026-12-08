@@ -14,12 +14,17 @@ train and test the model (`wcs/data/model.json`) and to test the rules.
 | [attack_data](https://github.com/splunk/attack_data) | Splunk Threat Research Team | Apache-2.0 | attacks (675 recordings, Windows logs under 20 MB) |
 | [atomic-evtx](https://github.com/arniki/atomic-evtx) | arniki | not stated in the repository | attacks (1,064 Atomic Red Team tests) and the clean baseline of the same machine |
 | [evtx-baseline](https://github.com/NextronSystems/evtx-baseline) | Nextron Systems and contributors | Apache-2.0 | clean machines (7) |
+| [Security-Datasets](https://github.com/OTRF/Security-Datasets), compound campaigns (APT29 evals, APT3, LSASS campaigns) | Open Threat Research Forge | MIT | whole attacked hosts (20) |
+| [COMISET](https://doi.org/10.5281/zenodo.15375145) | Comillas Pontifical University | CC BY 4.0 | clean machines (14, real environment); one red-teamed PC (lab environment) as test only. Cite: "COMISET: Dataset for the analysis of malicious events in Windows systems", Data in Brief, 2025, doi:10.5281/zenodo.15375145 |
+| [ATLASv2](https://bitbucket.org/sts-lab/atlasv2) | Riddle et al., University of Illinois (based on ATLAS, Alsaheel et al., USENIX Security 2021) | no license stated; authors ask for citation | 2 clean machines (4 benign days each) and 16 attack scenarios. Cite: "ATLASv2: ATLAS Attack Engagements, Version 2", arXiv:2401.01341, and the ATLAS paper |
+
+Our own clean recordings (not published): a Windows 11 lab VM (install, apps, user and admin work, updates)
+and a GitHub Actions Windows runner.
 
 Planned, not used in the current model:
 
 | Dataset | Author | License | Citation |
 |---|---|---|---|
-| [COMISET](https://doi.org/10.5281/zenodo.15375145) | Comillas Pontifical University, MIT | CC BY 4.0 | "COMISET: Dataset for the analysis of malicious events in Windows systems", Data in Brief, 2025. Zenodo, doi:10.5281/zenodo.15375145 |
 | [DARPA OpTC](https://github.com/FiveDirections/OpTC-data) | DARPA, Five Directions | public release, Distribution A | Operationally Transparent Cyber (OpTC) data release, DARPA CHASE program |
 
 The model file holds only decision-tree thresholds and leaf values computed from aggregate features, no

@@ -164,6 +164,11 @@ def jobs():
         files = sorted(str(x) for x in d.rglob("*.json"))
         if files:
             J.append(("otrf", _safe(d.name), 1, "otrf", files, 0, 1))
+    # OTRF compound campaigns (APT29 eval days 1-2, APT3 Empire/CALDERA, LSASS campaigns), one file per attacked host
+    croot = D / "otrf_campaigns"
+    if croot.exists():
+        for f in sorted(croot.glob("*.json")):
+            J.append(("otrf_campaign", _safe(f.stem), 1, "otrf", [str(f)], 0, 1))
     sroot = D / "splunk_arc/x/datasets"
     by_dir = {}
     for f in sorted(sroot.rglob("*.log")):
@@ -217,6 +222,15 @@ def jobs():
             src = prefix + name if label == 0 else "comiset_lab"
             for s, f in enumerate(files):
                 J.append((src, _safe(name), label, "ndjson", [f], s, len(files)))
+    # ATLASv2 (two Windows 7 hosts): four benign days per host = clean machines, ten attack scenarios = attacks
+    aroot = D / "atlasv2"
+    if aroot.exists():
+        for f in sorted(aroot.glob("*.ndjson.gz")):
+            n = f.name.split(".")[0]
+            if n.startswith("benign_"):
+                J.append(("benign_atlasv2-" + n.split("_")[1], n, 0, "ndjson", [str(f)], 0, 1))
+            elif n.startswith("attack_"):
+                J.append(("atlasv2", n, 1, "ndjson", [str(f)], 0, 1))
     vm = D / "vm"
     if vm.exists():
         for f in sorted(vm.rglob("*.evtx")):
