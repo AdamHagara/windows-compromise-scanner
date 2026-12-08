@@ -225,10 +225,6 @@ def to_pdf(res, max_groups: int = 150, max_examples: int = 3) -> bytes:
             ("Evidence", f"{len(res.files)} EVTX files, {res.events:,} events, {len(res.channels)} channels"),
             ("Rules", f"{len(groups)} of {len(RULES) + res.sigma_rules:,} matched "
                       f"({n_builtin} built-in, {n_sigma} Sigma)")]
-    if res.model:
-        v, why = res.verdict()
-        rows.append(("Rules alone", f"{v.capitalize()}. {why} Rule verdicts are not calibrated and often "
-                                    "flag clean machines."))
     notes = res.coverage_notes()
     if notes:
         rows.append(("Missing logs", "\n".join(notes)))
