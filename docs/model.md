@@ -1,4 +1,39 @@
-# Compromise model (v1.3, experimental)
+# Compromise model (v1.4, experimental)
+
+## v1.4 (2026-12-08)
+
+Changes:
+- Data: Splunk Boss of the SOC v2 and v3 (CC0) added as a ninth fold: 7 attacked Windows hosts and 9 clean
+  workstations of the same simulated company, up to four weeks of Sysmon and Security logs per host. Read
+  straight from the Splunk buckets (`training/bots_pass.py`, `training/bots_convert.py`). COMISET
+  desktop-mh88805 relabeled as attacked (it ran Atomic Red Team: Mimikatz over PsExec, gsecdump, reg save SAM).
+  34 clean machines in total.
+- Rules: WCS-047 (boot configuration change) is medium when the parent is a program under Program Files that
+  is not a shell (Deep Freeze); WCS-060 no longer treats WOW64 call traces into LSASS as unbacked code.
+- Smoking guns (`wcs/data/smoking_guns.json`): 190 Sigma rules for hack tools and credential theft (level
+  critical, or high with a hack-tool or credential-theft title). Rules that fired on any clean machine are left
+  out (Covenant launcher, SysmonEnte). A hit lifts the verdict one step: NO SIGNS to UNCLEAR, UNCLEAR to
+  COMPROMISED. One rule alone never turns a machine with no other signs into COMPROMISED.
+
+Results (out-of-fold, 9 folds, model plus smoking guns):
+
+| | v1.3 | v1.4 |
+|---|---|---|
+| Clean machines called COMPROMISED | 0 / 26 | 0 / 34 |
+| Clean machines UNCLEAR | 2 / 26 | 2 / 34 (GitHub runner, one BOTS v2 workstation) |
+| Whole attacked hosts UNCLEAR or worse | 18 / 36 | 28 / 44 |
+| Whole attacked hosts COMPROMISED | 3 / 36 | 13 / 44 |
+| BOTS hosts (new fold, never trained on) | - | 7 / 7 flagged, 6 / 7 COMPROMISED |
+| F1, all attack samples vs clean (UNCLEAR+) | 0.66 | 0.77 |
+| F1, whole hosts vs clean machines (UNCLEAR+) | 0.67 | 0.76 |
+
+F1 at the COMPROMISED level stays low (0.21 over all samples, 0.46 over whole hosts): the COMPROMISED
+threshold sits above every clean machine seen in validation, by design.
+
+Leave-one-out check of the smoking-gun list: if a clean machine had not been used to drop noisy rules, one of
+34 (the lab VM with deliberate PsExec admin work) would have been hit by a gun rule. Because a gun only lifts
+the verdict one step, that machine would still have been UNCLEAR, not COMPROMISED.
+
 
 ## v1.3 (2026-12-08, morning)
 
