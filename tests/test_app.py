@@ -82,3 +82,10 @@ def test_app_without_logs(tmp_path, capsys):
     (tmp_path / "empty").mkdir()
     assert main([str(tmp_path / "empty"), "--no-sigma", "--no-open", "--out", str(tmp_path / "o")]) == 0
     assert list((tmp_path / "o").glob("WCS_report_*.pdf"))
+
+
+def test_advice():
+    from wcs.advice import DEFAULT, advice
+    assert "LSASS" in advice(["T1003.001"])
+    assert "cleared" in advice(["T1070.001"])      # revoked ID mapped to T1685.005
+    assert advice(["T9999"]) == DEFAULT
