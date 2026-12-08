@@ -45,6 +45,7 @@ vm_start() {
 vm_shutdown() {
     [[ "$(vm_state)" == running ]] || return 0
     g run --exe 'C:\Windows\System32\shutdown.exe' -- /s /t 0 >/dev/null 2>&1 || true
+    sleep 20; VBoxManage controlvm "$VM" acpipowerbutton >/dev/null 2>&1 || true
     local i; for i in $(seq 1 120); do [[ "$(vm_state)" == poweroff ]] && return 0; sleep 5; done
     VBoxManage controlvm "$VM" poweroff
 }
@@ -58,6 +59,11 @@ vm_restore() {   # vm_restore <snapshot>
     if [[ "$(vm_state)" == running ]]; then VBoxManage controlvm "$VM" poweroff >/dev/null; fi
     local i; for i in $(seq 1 30); do [[ "$(vm_state)" == poweroff || "$(vm_state)" == saved ]] && break; sleep 2; done
     VBoxManage snapshot "$VM" restore "$1"
+    # A live snapshot restores into "saved"; discard that so the VM cold-boots (VBoxService
+    # does not answer after resuming such a state anyway) and the CPU limit can be applied.
+    [[ "$(vm_state)" == saved ]] && VBoxManage discardstate "$VM"
+    # snapshots carry their own CPU settings; keep the laptop quiet
+    VBoxManage modifyvm "$VM" --cpus "${VM_CPUS:-4}" --cpu-execution-cap "${VM_CPU_CAP:-100}"
 }
 
 net_off() { VBoxManage controlvm "$VM" setlinkstate1 off; }
@@ -71,8 +77,13 @@ collect() {
     [[ -f "$LABELS" ]] || echo "file,label,scenario,techniques,snapshot_base,collected_utc,sha256,notes" > "$LABELS"
     g mkdir --parents 'C:\WCS' >/dev/null 2>&1 || true
     g copyto "$WCS_ROOT/collector/Invoke-WcsCollection.ps1" 'C:\WCS\Invoke-WcsCollection.ps1'
-    out=$(g run --timeout 1800000 --exe "$PSEXE" -- -NoProfile -ExecutionPolicy Bypass \
-          -File 'C:\WCS\Invoke-WcsCollection.ps1' -OutputPath 'C:\WCS\out' 2>&1)
+    local try
+    for try in 1 2; do
+        out=$(g run --timeout 1800000 --exe "$PSEXE" -- -NoProfile -ExecutionPolicy Bypass \
+              -File 'C:\WCS\Invoke-WcsCollection.ps1' -OutputPath 'C:\WCS\out' 2>&1)
+        printf '%s\n' "$out" | grep -q 'Package:' && break
+        echo "collector run $try gave no package, retrying" >&2; sleep 30; wait_guest
+    done
     printf '%s\n' "$out" | grep -E 'WARN|ERROR|Done' >&2
     zip=$(printf '%s\n' "$out" | sed -n 's/.*Package: \(.*\.zip\).*/\1/p' | tr -d '\r' | tail -1)
     [[ -n "$zip" ]] || { echo "collector produced no package" >&2; return 1; }
