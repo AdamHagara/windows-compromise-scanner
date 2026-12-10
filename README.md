@@ -19,11 +19,13 @@ trace in the logs, is not found. Use it next to an antivirus, not instead of one
 
 1. Download `WCS.exe` from [Releases](https://github.com/AdamHagara/windows-compromise-scanner/releases/latest).
    Nothing else is needed; it works offline.
-2. Double-click it, allow the administrator prompt and click Start. It exports the event logs (read-only),
-   scans them and writes `WCS_report_<computer>_<time>.pdf` next to `WCS.exe`, then opens it.
+2. Double-click it, allow the administrator prompt and click Start. It exports the event logs (read-only)
+   and scans them. The window then shows a short summary (verdict, score, the top findings) with buttons to
+   open the full report in the browser (`WCS_report_<computer>_<time>.html`, written next to `WCS.exe`), save
+   it as PDF, or open the folder.
 
 Windows SmartScreen may warn because the file is not signed: "More info", then "Run anyway".
-Options: `WCS.exe --days 30` (recent events only), `WCS.exe D:\logs --out D:\report` (scan saved .evtx
+Options: `WCS.exe --days 30` (recent events only), `WCS.exe --pdf` (also write the PDF), `WCS.exe D:\logs --out D:\report` (scan saved .evtx
 files or collector ZIPs, and also write JSON, HTML and Markdown). With arguments it runs in the console (`WCS.exe --cli` scans this computer without the window);
 `WCS.exe --help` lists the rest.
 
