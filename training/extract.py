@@ -22,9 +22,9 @@ from training.readers import iter_ndjson_gz, iter_otrf, iter_splunk_xml  # noqa:
 from wcs.features import event_record  # noqa: E402
 from wcs.parser import normalize  # noqa: E402
 
-D = Path("/home/user/data")
+D = Path(os.environ.get("WCS_DATA", "/home/user/data"))
 OUT = Path(sys.argv[1] if len(sys.argv) > 1 else "/home/user/rec")
-SIGMA = "/home/user/sigma/rules/windows"
+SIGMA = os.environ.get("WCS_SIGMA", "/home/user/sigma/rules/windows")
 SHARD_EVENTS = 120_000
 
 _eng = None
@@ -156,10 +156,14 @@ COMISET_ATTACKED = {"desktop-mh88805"}
 # Splunk BOTS: Windows hosts whose own logs show the attacker (PowerShell Empire stagers, hdoor.exe,
 # "svcvnc" account, ...). Checked by reading every host's command lines.
 BOTS_ATTACKED = {"bots3": {"fyodor-l", "abungst-l", "bstoll-l"},
-                 "bots2": {"wrk-klagerf", "wrk-btun", "venus", "mercury"}}
+                 "bots2": {"wrk-klagerf", "wrk-btun", "venus", "mercury"},
+                 # BOTS v1: Cerber ransomware victim; web server attacked through Joomla (3791.exe dropped)
+                 "bots1": {"we8105desk", "we1149srv"}}
 # bots3 sepm: Symantec server, a few hundred AV console records. bots2 wrk-aturing: the BOTS v2 insider
 # (data theft through normal tools): neither clearly clean nor attacked in its event logs.
 BOTS_SKIP = {"bots3": {"sepm"}, "bots2": {"wrk-aturing"}}
+# bots1 we9041srv: file server whose shares Cerber encrypted over SMB; not clearly attacked itself, not clean.
+BOTS_SKIP["bots1"] = {"we9041srv"}
 
 
 def jobs():
@@ -221,7 +225,7 @@ def jobs():
                 continue
             k = max(1, -(-n // SHARD_EVENTS))
             for s in range(k):
-                J.append(("benign_" + m.name, _safe(f.name), 0, "evtx", [str(f)], s, k))
+                J.append(("benign_" + m.name, _safe(str(f.relative_to(m))), 0, "evtx", [str(f)], s, k))
     # COMISET real environment: university lab PCs, no attacks (comiset_convert.py output, per host)
     for split, prefix in (("comiset_real", "benign_comiset-"), ("comiset_lab", "comiset_lab_")):
         root = D / split
@@ -257,6 +261,14 @@ def jobs():
                 J.append(("bots", name, 1, "ndjson", [str(f)], 0, 1))
             else:
                 J.append(("benign_" + name, name, 0, "ndjson", [str(f)], 0, 1))
+    # Splunk attack_data Windows logs of 20 MB or more (same recordings as "splunk", merged in train.py)
+    sroot = D / "splunk_big/x/datasets"
+    if sroot.exists():
+        by_dir = {}
+        for f in sorted(sroot.rglob("*.log")):
+            by_dir.setdefault(f.parent, []).append(str(f))
+        for d, files in sorted(by_dir.items()):
+            J.append(("splunk_big", _safe(str(d.relative_to(sroot))), 1, "splunk", files, 0, 1))
     vm = D / "vm"
     if vm.exists():
         for f in sorted(vm.rglob("*.evtx")):
@@ -266,6 +278,9 @@ def jobs():
 
 if __name__ == "__main__":
     J = jobs()
+    skip = tuple(x for x in os.environ.get("WCS_SKIP", "").split(",") if x)
+    if skip:
+        J = [j for j in J if not j[0].startswith(skip)]
     size = lambda j: sum(os.path.getsize(f) for f in j[4]) / j[6]
     J.sort(key=size, reverse=True)
     print(f"{len(J)} jobs", Counter(j[0] for j in J), flush=True)
