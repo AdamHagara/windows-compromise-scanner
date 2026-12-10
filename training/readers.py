@@ -28,6 +28,30 @@ def _post(out: dict) -> dict:
     return out
 
 
+def _from_winlogbeat(d: dict) -> dict:
+    """Winlogbeat 6 event (log_name, event_id, computer_name, event_data{...}) or Winlogbeat 7 event
+    (winlog{channel, event_id, computer_name, event_data{...}}) -> NXLog-style flat dict."""
+    if isinstance(d.get("winlog"), dict):
+        w = d["winlog"]
+        d = {"event_id": w.get("event_id"), "log_name": w.get("channel", ""),
+             "source_name": w.get("provider_name", ""), "computer_name": w.get("computer_name", ""),
+             "@timestamp": d.get("@timestamp", ""), "record_number": w.get("record_id"),
+             "event_data": w.get("event_data"), "user_data": w.get("user_data")}
+    out = {"EventID": d.get("event_id"), "Channel": d.get("log_name", ""), "SourceName": d.get("source_name", ""),
+           "Hostname": d.get("computer_name", ""), "@timestamp": d.get("@timestamp", ""),
+           "RecordNumber": d.get("record_number")}
+    ed = d.get("event_data")
+    if isinstance(ed, dict):
+        for k, v in ed.items():
+            out.setdefault(k, v)
+    ud = d.get("user_data")
+    if isinstance(ud, dict):
+        for k, v in ud.items():
+            if not isinstance(v, (dict, list)):
+                out.setdefault(k, v)
+    return out
+
+
 def iter_otrf(path):
     """OTRF / Mordor: NXLog JSON, one event per line, EventData fields at top level."""
     with open(path, encoding="utf-8", errors="replace") as fh:
@@ -39,6 +63,8 @@ def iter_otrf(path):
                 d = json.loads(line)
             except ValueError:
                 continue
+            if "EventID" not in d and ("event_data" in d or "winlog" in d):  # Winlogbeat (OTRF APT3)
+                d = _from_winlogbeat(d)
             try:
                 eid = int(d.get("EventID"))
             except (TypeError, ValueError):
