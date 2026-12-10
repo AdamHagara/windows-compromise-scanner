@@ -51,6 +51,22 @@ FOLDS = [
     ("ATLASv2", ["atlasv2-h1", "atlasv2-h2"]),  # attack day and benign days of the same two hosts
     ("Splunk BOTS", "bots"),                    # attacked and clean workstations of the same company
 ]
+_ENV = __import__("os").environ
+# Sources left out of a run: comma-separated prefixes of "source/recording" (e.g. "bots/bots1-,benign_maciste")
+EXCLUDE = tuple(x for x in _ENV.get("WCS_EXCLUDE", "").split(",") if x)
+# Splunk attack_data logs of 20 MB or more are merged into their recordings only when WCS_SPLUNK_BIG=1
+SPLUNK_BIG = bool(int(_ENV.get("WCS_SPLUNK_BIG", "0")))
+# Candidate smoking-gun Sigma rules (training/guns.py); their hits per sample go to cv_predictions.csv
+GUN_CANDIDATES = set(__import__("json").load(open(Path(__file__).with_name("gun_candidates.json"))))
+
+
+def sample_guns(records):
+    out = set()
+    for r in records:
+        for h in r["h"]:
+            if h[0] == "s" and str(h[1])[6:] in GUN_CANDIDATES:
+                out.add(str(h[1])[6:])
+    return ";".join(sorted(out))
 # Held-out test sets that are not used for training: whole attacked machines (label 1).
 EXTRA_TESTS = {"comiset_lab": {}}
 N_MIX = 2          # mixed samples per attack recording
@@ -63,6 +79,12 @@ def load():
     meta = {}
     for p in sorted(REC.rglob("*.pkl")):
         d = pickle.load(open(p, "rb"))
+        if d["source"] == "splunk_big":
+            if not SPLUNK_BIG:
+                continue
+            d["source"] = "splunk"
+        if EXCLUDE and (d["source"].startswith(EXCLUDE) or f'{d["source"]}/{d["recording"]}'.startswith(EXCLUDE)):
+            continue
         key = (d["source"], d["recording"])
         r = rec[key]
         r["records"].extend(d["records"])
@@ -419,7 +441,7 @@ def main():
             rows.append({"fold": fi, "type": s[0], "origin": s[1], "label": s[3], "group": s[4],
                          "p": float(p), "pred": int(p >= thr), "pred_comp": int(p >= thr_c),
                          "thr_comp": thr_c, "rules": rules_verdict(s[2]),
-                         "rules_allow": rules_verdict(s[2], skip), "thr": thr})
+                         "rules_allow": rules_verdict(s[2], skip), "thr": thr, "guns": sample_guns(s[2])})
         if vm["n_events"]:
             pv = clf.predict_proba(featurize([("vm", "vm", vm["records"])], ctx))[:, 1][0]
             vm_scores.append({"fold": fi, "p": float(pv), "thr": thr, "thr_comp": thr_c, "rules": rules_verdict(vm["records"]),
