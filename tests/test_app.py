@@ -81,7 +81,10 @@ def test_app_without_logs(tmp_path, capsys):
     from wcs.app import main
     (tmp_path / "empty").mkdir()
     assert main([str(tmp_path / "empty"), "--no-sigma", "--no-open", "--out", str(tmp_path / "o")]) == 0
-    assert list((tmp_path / "o").glob("WCS_report_*.pdf"))
+    assert list((tmp_path / "o").glob("WCS_report_*.html"))
+    assert not list((tmp_path / "o").glob("WCS_report_*.pdf"))   # the PDF only on request
+    assert main([str(tmp_path / "empty"), "--no-sigma", "--no-open", "--pdf", "--out", str(tmp_path / "p")]) == 0
+    assert list((tmp_path / "p").glob("WCS_report_*.pdf"))
 
 
 def test_advice():
