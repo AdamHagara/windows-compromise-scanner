@@ -18,6 +18,8 @@ from . import __version__
 from .advice import advice
 from .model import sev_rank, technique_name
 from .report import ASSUMPTIONS, SEV_ORDER, _group, _mitre_matrix, _sev_counts
+from .summary import BANDS, band, score_text  # noqa: F401  (also imported from here by older callers)
+from .summary import verdict as _verdict
 
 DATA = Path(__file__).parent / "data"
 BLACK = (0, 0, 0)
@@ -102,48 +104,6 @@ class _Doc(FPDF):
 
 def _sev_style(s):
     return FontFace(color=RED, emphasis="BOLD") if s == "critical" else None
-
-
-# Bands of the 0-100 suspicion score. The model verdicts stay at 50 (UNCLEAR) and 90 (COMPROMISED).
-BANDS = [
-    (90, "Compromised", "Above every clean machine seen in validation. Treat this computer as compromised "
-                        "until the findings are explained."),
-    (70, "Highly suspicious", "Close to the scores of real attacks. Go through the critical and high findings "
-                              "now."),
-    (50, "Suspicious", "Signs that also occur on clean machines, such as software installs and admin work. "
-                       "Review the findings."),
-    (30, "Low suspicion", "A few signs that are common on clean machines. Check the findings only if something "
-                          "looks unfamiliar."),
-    (0, "No signs of compromise", "No pattern typical of an attack. This depends on log coverage; see Missing "
-                                  "logs below."),
-]
-
-
-def band(score: float) -> tuple[str, str]:
-    """(name, advice) for a suspicion score."""
-    for lo, name, text in BANDS:
-        if score >= lo:
-            return name, text
-    return BANDS[-1][1], BANDS[-1][2]
-
-
-def score_text(m: dict) -> str:
-    """Suspicion score 0-100 (wcs.ml.display_score): 50 = review, 90 = compromised. Not a probability."""
-    return f"{int(m['score'])}/100"   # rounded down, so the shown number never crosses a band edge
-
-
-def _verdict(res):
-    """(headline, lead text, red?)"""
-    if res.model:
-        m = res.model
-        label, advice = band(m["score"])
-        lead = (f"Suspicion score {score_text(m)}. Bands: 0-29 no signs, 30-49 low, 50-69 suspicious, "
-                f"70-89 highly suspicious, 90-100 compromised. The score is not a probability. {advice}")
-        if m.get("smoking_guns"):
-            lead += " Direct evidence of attack tools: " + "; ".join(m["smoking_guns"][:5]) + "."
-        return f"{label}: {score_text(m)}", lead, m["score"] >= 90
-    v, why = res.verdict()
-    return v.capitalize(), why, v == "COMPROMISED"
 
 
 def _timeline(pdf: _Doc, findings):
