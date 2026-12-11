@@ -41,6 +41,9 @@ class Out:
         self.seen.add(k)
         p = (host, kind)
         if p not in self.fh:
+            if len(self.fh) >= 200:        # BOTS v1 has hundreds of host names: keep few files open
+                q = next(iter(self.fh))
+                self.fh.pop(q).close()
             self.fh[p] = open(self.root / f"{host}.{kind}", "a", encoding="utf-8")
         self.fh[p].write(line + "\n")
         self.n += 1
@@ -92,11 +95,11 @@ class _Collect:
         self.items.append((host, kind, key, line))
 
 
-def _scan_journal(path):
+def _scan_journal(path, sink=None):
     """Stream-decompress one journal in 64 MB pieces; the last 1 MB of each piece is scanned again with the
     next one so no event is cut (repeats are removed by the per-host de-duplication)."""
     d = zlib.decompressobj(31)
-    c = _Collect()
+    c = sink if sink is not None else _Collect()   # sink: write straight to the output (huge journals)
     tail = b""
     n = 0
     with open(path, "rb") as fh:
@@ -120,7 +123,7 @@ def _scan_journal(path):
                 tail = data
             if not raw:
                 break
-    return path, n, c.items
+    return path, n, [] if sink is not None else c.items
 
 
 def main():
@@ -129,6 +132,11 @@ def main():
     if Path(src).is_dir():       # extracted archive (tar xzf X.tgz --wildcards '*rawdata/journal*'): parallel
         from multiprocessing import Pool
         files = sorted((str(p) for p in Path(src).rglob("journal.gz")), key=lambda p: -Path(p).stat().st_size)
+        big = [f for f in files if Path(f).stat().st_size > (400 << 20)]
+        files = [f for f in files if f not in big]
+        for f in big:      # a multi-GB journal would hold millions of events in a worker: stream it to disk
+            path, n, _ = _scan_journal(f, out)
+            print(f"{path} {n >> 20} MB -> total {out.n} events", flush=True)
         with Pool(int(__import__("os").environ.get("WORKERS", "4"))) as pool:
             for path, n, items in pool.imap_unordered(_scan_journal, files):
                 for it in items:
