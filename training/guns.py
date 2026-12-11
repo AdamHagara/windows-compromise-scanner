@@ -2,7 +2,9 @@
 
 A candidate is a Windows Sigma rule that is direct evidence of an attack tool or credential theft:
   - level critical, or
-  - level high and (a hack-tool / credential-theft title, or an ATT&CK credential-access tag)
+  - level high and a hack-tool / credential-theft title
+(An ATT&CK credential-access tag alone was tried and dropped: it adds generic rules such as "Suspicious SYSTEM
+User Process Creation" that fire on clean company workstations and lifted one to COMPROMISED in CV.)
 Status deprecated/unsupported rules are skipped.
 
     python training/guns.py candidates SIGMA_RULES_DIR training/gun_candidates.json
@@ -42,9 +44,7 @@ def candidates(sigma_dir: str, out: str) -> None:
                     continue
                 lvl = str(d.get("level", "")).lower()
                 title = str(d.get("title", ""))
-                tags = [str(t).lower() for t in d.get("tags") or []]
-                cred = "attack.credential-access" in tags or "attack.credential_access" in tags
-                if lvl == "critical" or (lvl == "high" and (TITLE_RE.search(title) or cred)):
+                if lvl == "critical" or (lvl == "high" and TITLE_RE.search(title)):
                     sel[str(d["id"])] = title
         except yaml.YAMLError:
             continue
@@ -68,7 +68,7 @@ def finalize(cand_json: str, pred_csv: str, out: str) -> None:
     rules = {k: v for k, v in cand.items() if k not in hit}
     doc = {"about": "Sigma rules treated as direct evidence of an attack (hack tools, credential theft, Cobalt "
                     "Strike/Empire, shadow-copy deletion, ...): Sigma level critical, or high with a hack-tool or "
-                    "credential-theft title or an ATT&CK credential-access tag (training/guns.py). Rules that "
+                    "credential-theft title (training/guns.py). Rules that "
                     "fired on any clean training machine are left out. A hit moves the verdict to at least "
                     "UNCLEAR, and to COMPROMISED when the model score is already UNCLEAR or higher.",
            "excluded_clean_hits": sorted(cand[k] for k in hit if k in cand),
