@@ -162,8 +162,7 @@ BOTS_ATTACKED = {"bots3": {"fyodor-l", "abungst-l", "bstoll-l"},
 # bots3 sepm: Symantec server, a few hundred AV console records. bots2 wrk-aturing: the BOTS v2 insider
 # (data theft through normal tools): neither clearly clean nor attacked in its event logs.
 BOTS_SKIP = {"bots3": {"sepm"}, "bots2": {"wrk-aturing"}}
-# bots1 we9041srv: file server whose shares Cerber encrypted over SMB; not clearly attacked itself, not clean.
-BOTS_SKIP["bots1"] = {"we9041srv"}
+# BOTS v1: only the two real attacked hosts are used (see the check in jobs()); no clean host is usable.
 
 
 def jobs():
@@ -256,6 +255,8 @@ def jobs():
             host = f.name.split(".")[0]
             if f.stat().st_size < 20_000 or host in BOTS_SKIP.get(ver_dir.name, ()):
                 continue
+            if ver_dir.name == "bots1" and host not in BOTS_ATTACKED["bots1"]:
+                continue   # v1 holds ~1,760 generated "weNNNNsrv" servers (identical 400 KB logs): not real machines
             name = f"{ver_dir.name}-{host}"
             if host in BOTS_ATTACKED.get(ver_dir.name, ()):
                 J.append(("bots", name, 1, "ndjson", [str(f)], 0, 1))
