@@ -58,24 +58,26 @@ one step.
 
 ## Results
 
-Model v1.4, cross-validated: each test fold holds out a whole data source together with its clean
-machines, so every number below comes from machines the model did not train on. 2,500 attack recordings,
-44 whole attacked computers, 34 clean computers.
+Model v1.5, cross-validated: each test fold holds out a whole data source together with its clean
+machines, so every number below comes from machines the model did not train on. About 2,900 attack
+recordings, 46 whole attacked computers, 36 clean computers.
 
 | | Result |
 |---|---|
-| Attacked computers flagged (UNCLEAR or COMPROMISED) | 28 of 44 |
-| Attacked computers called COMPROMISED | 13 of 44 |
-| Clean computers called COMPROMISED | 0 of 34 |
-| Clean computers called UNCLEAR | 2 of 34 |
-| F1, attack recordings vs clean machines (UNCLEAR or worse) | 0.77 |
+| Attacked computers flagged (UNCLEAR or COMPROMISED) | 31 of 46 |
+| Attacked computers called COMPROMISED | 21 of 46 |
+| Clean computers called COMPROMISED | 0 of 36 |
+| Clean computers called UNCLEAR | 4 of 36 |
+| F1, whole attacked computers vs clean computers (UNCLEAR or worse) | 0.77 |
+| F1, all attack recordings vs clean machines and time windows (UNCLEAR or worse) | 0.66 |
 
-The numbers change with every model version; docs/model.md keeps the history.
+The numbers change with every model version and move by about two computers between runs with a different
+fold layout; docs/model.md keeps the history and docs/STATE.md the per-dataset numbers.
 
 ## Limits
 
-- Clean machines: lab VMs, university lab PCs (COMISET), company workstations (Splunk BOTS) and a GitHub
-  Actions runner. Logs from more everyday PCs would help most.
+- Clean machines: lab VMs, university lab PCs (COMISET), company workstations (Splunk BOTS), a GitHub
+  Actions runner and two home PCs. Logs from more everyday PCs would help most.
 - A clean result from incomplete logs (no Sysmon, no process auditing) means little; the report lists
   what is missing.
 
