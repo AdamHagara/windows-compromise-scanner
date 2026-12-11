@@ -1,4 +1,37 @@
-# Compromise model (v1.4, experimental)
+# Compromise model (v1.5, experimental)
+
+## v1.5 (2026-12-12)
+
+Changes:
+- Data: two real home PCs of the author added as clean machines (Maciste, DESKTOP-BI7SQ2I; collector packages);
+  Splunk attack_data logs of 20 MB or more merged into their recordings (639 recordings, was 612); BOTS v1
+  attacked hosts we8105desk (Cerber ransomware victim) and we1149srv (attacked web server). The ~1,760 other
+  BOTS v1 "hosts" are generated servers with near-identical logs and were not used. Everything was re-extracted
+  on the notebook (13 M events); see docs/STATE.md for commands and locations.
+- Smoking guns (`training/guns.py`): 206 candidates (Sigma critical, or high with a hack-tool or credential-theft
+  title); 198 shipped after dropping rules seen on any clean machine. The ATT&CK credential-access tag criterion
+  of the unshipped 296-rule list was dropped: it admitted generic rules that fired on clean BOTS workstations and
+  lifted one to COMPROMISED in cross-validation.
+- Evaluation (`training/evaluate_cv.py`): verdicts with guns are fold-honest (a gun rule counts for a fold only
+  if it fired on none of that fold's training clean machines), plus per-dataset detection and the train-vs-CV gap.
+
+Results (out-of-fold, 9 folds; 36 clean machines, 46 whole attacked hosts):
+
+| | v1.4 (as reported) | v1.5 |
+|---|---|---|
+| Clean machines COMPROMISED | 0 / 34 | 0 / 36 |
+| Clean machines UNCLEAR or worse | 2 / 34 | 4 / 36 |
+| Whole attacked hosts UNCLEAR or worse | 28 / 44 | 31 / 46 |
+| Whole attacked hosts COMPROMISED | 13 / 44 | 21 / 46 |
+| F1 whole hosts vs clean machines (UNCLEAR+) | 0.76 | 0.77 |
+| F1 all attack samples vs clean (UNCLEAR+) | 0.77 | 0.66 |
+| Clean 1-24 h windows UNCLEAR or worse | | 6 % |
+
+The v1.4 column was measured in an earlier environment with a looser gun evaluation. Re-running the v1.4 data
+with the current code gave 29 / 44 and 17 / 44 hosts, 3 / 34 clean UNCLEAR, 0 / 34 COMPROMISED, sample F1 0.77
+with 19.6 % of clean windows UNCLEAR or worse, against 6 % now. Thresholds are chosen per fold, so counts move
+by about two hosts between runs with a different fold layout. Both new clean PCs score NO SIGNS when held out
+(raw model output 0.03 and 0.006). Full table, per-dataset numbers and next steps: docs/STATE.md.
 
 ## v1.4 (2026-12-08)
 
