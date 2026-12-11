@@ -19,8 +19,8 @@ train and test the model (`wcs/data/model.json`) and to test the rules.
 | [ATLASv2](https://bitbucket.org/sts-lab/atlasv2) | Riddle et al., University of Illinois (based on ATLAS, Alsaheel et al., USENIX Security 2021) | no license stated; authors ask for citation | 2 clean machines (4 benign days each) and 16 attack scenarios. Cite: "ATLASv2: ATLAS Attack Engagements, Version 2", arXiv:2401.01341, and the ATLAS paper |
 | [Boss of the SOC v2](https://github.com/splunk/botsv2) (attack-only set) and [v3](https://github.com/splunk/botsv3) | Splunk | CC0 1.0 | whole Windows hosts of one simulated company: 7 attacked (PowerShell Empire, hdoor.exe backdoor and other attacker activity seen in their own logs) and 9 clean workstations. Read from the pre-indexed Splunk buckets with `training/bots_pass.py` and `training/bots_convert.py`, without Splunk. Cite: Splunk, "Boss of the SOC" datasets v2 (2017) and v3 (2018) |
 
-Our own clean recordings (not published): a Windows 11 lab VM (install, apps, user and admin work, updates)
-and a GitHub Actions Windows runner.
+Our own clean recordings (not published): a Windows 11 lab VM (install, apps, user and admin work, updates),
+a GitHub Actions Windows runner, and real home PCs of the author collected with the WCS collector (Maciste).
 
 Planned, not used in the current model:
 
@@ -32,6 +32,12 @@ Reviewed and not used (2026-12-08): Windows-APT 2025 (Mendeley Data, CC BY 4.0; 
 logs), LMDG lateral-movement dataset (repository empty), AInception (CC BY 4.0, 133 GB of military-scenario
 captures), SILRAD (Sysmon ransomware/goodware, too small), Multi-source Cybersecurity LAN dataset (Windows logs
 normalized into a custom format), Kaggle and Hugging Face (no labelled Windows event-log sets found).
+
+Reviewed and not used (2026-12-10): Cyber Czech 2019 (Masaryk University; Security/System/Application only,
+no process command lines, a whole exercise network under attack with no per-host labels), WinLOLBIN-GT
+(Zenodo 20533434, CC BY 4.0; per-process CSV features, not host logs). Candidate for later: DEDALE (Inria,
+2025; 30 Windows workstations, 28 days, two benign weeks then an APT campaign, Winlogbeat JSON with event
+labels for two clients; 63 GB packed system logs, license to be checked at dedale.inria.fr).
 
 The model file holds only decision-tree thresholds and leaf values computed from aggregate features, no
 events or text from the datasets.
