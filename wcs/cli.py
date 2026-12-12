@@ -43,6 +43,9 @@ def cmd_scan(args):
         from .ml import VERDICT_TEXT
         print(f"\nVERDICT: {m['verdict']} (suspicion score {m['score']:.0f}/100; review from 50, compromised from 90; "
               f"raw model output {m['probability']:.4f})\n{VERDICT_TEXT[m['verdict']]}")
+        if m.get("insufficient_audit"):
+            print(f"Insufficient audit data: only {m['n_process_events']} process-creation events (Sysmon 1 or 4688) in the "
+                  "logs, too few to show an attack. Enable process-creation auditing and scan again.")
     print(f"\nRules only (not calibrated, many false alarms on clean machines): {v}\n{why}\nReport: {out}/report.html | report.md | report.json")
 
 

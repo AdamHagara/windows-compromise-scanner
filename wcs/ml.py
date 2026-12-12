@@ -128,6 +128,11 @@ def gun_hits(records) -> list[str]:
     return found
 
 
+# Fewer process-creation events (Sysmon 1 + Security 4688) than this and the log cannot show an attack: the shortest
+# clean machine in validation has 45, the three attacked hosts below it have 12-18 (training/coverage_eval.py).
+MIN_PROCESS_EVENTS = 25
+
+
 def assess(records, model=None) -> dict:
     """Model verdict for all records of one machine."""
     m = model or load_model()
@@ -151,7 +156,11 @@ def assess(records, model=None) -> dict:
         verdict, score = "COMPROMISED", max(score, 90.0)
     elif guns and verdict == "NO SIGNS OF COMPROMISE":
         verdict, score = "UNCLEAR", max(score, 50.0)
-    return {"probability": p, "score": score, "threshold": t_unclear, "threshold_compromised": t_comp, "verdict": verdict,
+    n_proc = sum(1 for r in records if "proc" in r.get("f", ()))
+    short = n_proc < MIN_PROCESS_EVENTS
+    if short and verdict == "NO SIGNS OF COMPROMISE":
+        verdict, score = "UNCLEAR", max(score, 50.0)
+    return {"insufficient_audit": short, "n_process_events": n_proc, "probability": p, "score": score, "threshold": t_unclear, "threshold_compromised": t_comp, "verdict": verdict,
             "compromised": verdict == "COMPROMISED", "smoking_guns": guns, "top_features": contributions(x, m)}
 
 

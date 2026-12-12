@@ -56,6 +56,9 @@ def verdict(res) -> tuple[str, str, bool]:
         lead = f"Suspicion score {score_text(m)}. {BAND_HELP} {adv}"
         if m.get("smoking_guns"):
             lead += " Direct evidence of attack tools: " + "; ".join(m["smoking_guns"][:5]) + "."
+        if m.get("insufficient_audit"):
+            lead += (f" Insufficient audit data: only {m['n_process_events']} process-creation events (Sysmon 1 or 4688) "
+                     "were logged, too few to show an attack. Enable process-creation auditing and scan again.")
         return f"{label}: {score_text(m)}", lead, m["score"] >= 90
     v, why = res.verdict()
     return v.capitalize(), why, v == "COMPROMISED"
