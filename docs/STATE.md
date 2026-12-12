@@ -118,3 +118,12 @@ so the notebook does not sleep (temporary, no settings changed).
 5. Run-to-run noise: thresholds are picked per fold, so reshuffling clean machines between folds moved the
    host counts by +-2 and sample F1 by up to 0.1. Compare versions on the same fold layout or average seeds.
 6. Rejected data: Cyber Czech 2019, WinLOLBIN-GT, BOTS v1 generated servers (see DATA_SOURCES.md).
+
+## Data generation options (low priority)
+- Many VMs at once are possible with Vagrant + VirtualBox using Windows evaluation boxes, or Splunk Attack Range,
+  Ludus or Caldera/Atomic Red Team automation on top. The notebook has 30 GiB RAM and a Windows VM needs
+  about 4 GB, so 3-4 VMs run at a time.
+- Lab VMs give labelled attack data cheaply, but their clean side has artefacts (fresh image, scripted users),
+  so held-out real or independent sources matter more than more lab data. Build more VMs only when the model
+  work is blocked on data.
+- Public simulated benign sets (DEDALE) are cheaper than building them; see docs/DATA_SOURCES.md.

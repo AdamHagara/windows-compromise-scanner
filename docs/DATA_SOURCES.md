@@ -33,6 +33,20 @@ logs), LMDG lateral-movement dataset (repository empty), AInception (CC BY 4.0, 
 captures), SILRAD (Sysmon ransomware/goodware, too small), Multi-source Cybersecurity LAN dataset (Windows logs
 normalized into a custom format), Kaggle and Hugging Face (no labelled Windows event-log sets found).
 
+Reviewed 2026-12-12 (search for real, donated everyday-PC logs): no public set of real volunteer PCs with
+Windows event logs was found. Academic repositories (Zenodo, IEEE DataPort, Mendeley, Figshare, Kaggle,
+arXiv papers) only publish simulated or lab-generated benign activity, or anonymised aggregates:
+- LLNL Wintap ACME 3/4 (gdo-wintap.llnl.gov, CC BY 4.0, 14-37 GB per set): simulated business network with
+  attack/defence exercises; Parquet process and network summaries, no Windows event IDs or command-line
+  events in our schema. Not used.
+- DARPA OpTC benign period (public domain, about 1 TB, eCAR JSON of scripted VM users): different event
+  schema and size; not used.
+- DEDALE (Inria, CC BY 4.0, doi 10.57745/Y5JLDG): 30 simulated Windows workstations (bot-driven users in a
+  testbed), Winlogbeat JSON with Sysmon. Only the first two benign weeks (weekdays, about 13 GB) are fetched,
+  by ranged reads from the 27 GB archive. The server of dedale.inria.fr sends an incomplete certificate
+  chain; the missing intermediate was fetched from the AIA URL in the certificate and verification stayed on.
+  Used as clean machines (every fourth client, 8 machines) once validated, see docs/STATE.md.
+
 Reviewed and not used (2026-12-10): Cyber Czech 2019 (Masaryk University; Security/System/Application only,
 no process command lines, a whole exercise network under attack with no per-host labels), WinLOLBIN-GT
 (Zenodo 20533434, CC BY 4.0; per-process CSV features, not host logs). Candidate for later: DEDALE (Inria,
