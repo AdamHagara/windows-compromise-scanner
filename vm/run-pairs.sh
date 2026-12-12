@@ -20,7 +20,7 @@ prep() {   # restore, start, copy scripts, unplug network
     vm_restore "$BASE" >/dev/null && vm_start || return 1
     g mkdir --parents 'C:\WCS\attacks' 'C:\WCS\scenarios' >/dev/null 2>&1 || true
     local f
-    for f in Invoke-Chain.ps1 Invoke-AttackGroup.ps1 groups.json; do g copyto "vm/attacks/$f" "C:\\WCS\\attacks\\$f" >/dev/null; done
+    for f in Invoke-AttackGroup.ps1 groups.json chains/ransomware.ps1 chains/credtheft_lateral.ps1 chains/recon_exfil.ps1 chains/lolbin_persist.ps1; do g copyto "vm/attacks/$f" "C:\\WCS\\attacks\\$(basename $f)" >/dev/null; done
     g copyto vm/scenarios/Invoke-AdminActivity.ps1 'C:\WCS\scenarios\Invoke-AdminActivity.ps1' >/dev/null
     net_off
 }
@@ -44,7 +44,7 @@ for rep in $(seq 1 "$REPS"); do
             g run --timeout 3600000 --exe "$PSEXE" -- -NoProfile -ExecutionPolicy Bypass -File 'C:\WCS\attacks\Invoke-AttackGroup.ps1' -Group "$it" > "$LOGDIR/$tag-$it.log" 2>&1
             tech=$(python3 -c "import json;print(';'.join(json.load(open('vm/attacks/groups.json'))['$it']))")
         else
-            g run --timeout 1800000 --exe "$PSEXE" -- -NoProfile -ExecutionPolicy Bypass -File 'C:\WCS\attacks\Invoke-Chain.ps1' -Chain "$it" > "$LOGDIR/$tag-$it.log" 2>&1
+            g run --timeout 1800000 --exe "$PSEXE" -- -NoProfile -ExecutionPolicy Bypass -File "C:\\WCS\\attacks\\$it.ps1" > "$LOGDIR/$tag-$it.log" 2>&1
             tech=""
         fi
         # Defender blocked the script itself in the first attempt (no attack ran): never collect such a package
