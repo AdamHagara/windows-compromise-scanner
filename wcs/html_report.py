@@ -470,9 +470,11 @@ def render(res, groups, matrix, sev_counts, assumptions, max_groups: int = 400) 
     if s["coverage_notes"]:
         H.append("<h3 style='margin-top:18px'>Missing logs</h3><ul class='plain'>"
                  + "".join(f"<li>{_e(n)}</li>" for n in s["coverage_notes"]) + "</ul>")
-    H.append("</section><section class='card' id='todo'><h2>What to check first</h2>")
+    H.append(f"</section><section class='card' id='todo'><h2>{_e(s['top_title'] if s['calm'] else 'What to check first')}</h2>")
     if s["top"]:
-        H.append("<p class='sub'>The most severe findings, with what was seen and what to do.</p><ol class='todo'>")
+        sub = ("Nothing here points to an attack. These are the most unusual entries, in case you don't recognise "
+               "them." if s["calm"] else "The most severe findings, with what was seen and what to do.")
+        H.append(f"<p class='sub'>{_e(sub)}</p><ol class='todo'>")
         seen = {}
         for i, t in enumerate(s["top"], 1):
             same = seen.setdefault(t["advice"], i)

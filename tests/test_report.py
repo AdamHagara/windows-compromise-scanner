@@ -32,6 +32,23 @@ def _result(model=True):
     return res
 
 
+
+def test_calm_result_reassures_and_shows_few_findings():
+    from wcs.pdf_report import _todo, to_pdf
+    from wcs.report import _group, to_html
+    from wcs.summary import CALM_TITLE, summarize
+    res = _result()
+    res.findings.append(Finding("SIGMA:4", "Scheduled task", "medium", ["T1053.005"], "Task created.", "sigma",
+                                "2026-12-07T11:50:00Z", "PC2", "b.evtx", 6, {}))
+    res.model = {"score": 12.0, "verdict": "NO SIGNS OF COMPROMISE", "smoking_guns": []}
+    s = summarize(res)
+    assert s["calm"] and s["label"] == "No signs of compromise" and s["tone"] == "ok"
+    assert "looks clean" in s["advice"] and len(s["top"]) == 3 and s["top_title"] == CALM_TITLE
+    assert CALM_TITLE in to_html(res) and 0 < len(_todo(res, _group(res.findings))) <= 3
+    assert to_pdf(res)[:4] == b"%PDF"
+    res.model = {"score": 40.0, "verdict": "NO SIGNS OF COMPROMISE", "smoking_guns": ["HackTool - Mimikatz"]}
+    assert not summarize(res)["calm"]   # direct evidence of attack tools is never played down
+
 def test_summary_with_model():
     from wcs.summary import summarize
     s = summarize(_result())
@@ -109,6 +126,6 @@ def test_summary_window():
         root.update()
         texts = [w.cget("text") for w in f.winfo_children() if isinstance(w, tk.Label)]
         assert s["label"] in str(f.winfo_children()[0].winfo_children()[0].cget("text"))
-        assert any("Top findings" in t for t in texts)
+        assert any(s["top_title"] in t for t in texts)
     finally:
         root.destroy()
