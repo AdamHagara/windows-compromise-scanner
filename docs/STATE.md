@@ -63,6 +63,23 @@ IEEE DataPort, arXiv) found no other public real-PC or EVTX source; see docs/DAT
   whole-log aggregate features barely change. Not added to training (it would teach the image). The model
   needs per-event or per-time-window evidence for such short intrusions on a lived-in machine.
 
+## Window-max probe (2026-12-12, v1.6 model, no retraining)
+Question: does scoring sliding time windows and taking the maximum (`training/window_probe.py`) find the short lab-VM
+intrusions that the whole-log score misses? The shipped model was scored on 15-minute and 1-hour windows (50 %
+overlap) of all 22 lab packages (9 Atomic groups, 4 scripted chains, 7 clean packages, 2 first-boot packages).
+- 15-minute windows: no separation. Clean packages reach 0.94-0.99 in their worst window (idle-45min 0.948,
+  art-installed 0.986, windows-update-reboots 0.942), attack packages 0.95-0.997. The model was trained on
+  1-24 h windows, so short windows are out of distribution.
+- 1-hour windows: only the ransomware chain separates (0.97 against a clean maximum of 0.76, admin-activity).
+  The other chains score 0.37 (lolbin), 0.47 (credtheft), 0.64 (recon/exfil) and the Atomic groups 0.22-0.94, inside
+  the clean range 0.04-0.76.
+- The traces of the three weak chains are in the logs (new local admin, service creation, RDP enabled, WMI
+  subscription: about 20 events among 40-70 k), but single events of that kind also occur in the clean
+  admin-activity package, so no per-window rule or score can tell them apart without training on labelled lab
+  windows, which would teach the VM image. Window-max scoring is therefore not deployed; the model stays v1.6.
+- Consequence for claims: a short, low-noise intrusion on a lived-in PC can come back NO SIGNS. The verdict is
+  evidence, not a guarantee.
+
 ## Previous model: v1.5 (2026-12-12)
 
 Cross-validated (9 folds, leave-one-source-out, each test fold = one whole attack dataset + its clean machines),
