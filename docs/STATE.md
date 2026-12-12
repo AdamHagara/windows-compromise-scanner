@@ -30,6 +30,26 @@ DEDALE clients are spread over the folds as held-out clean machines (`out_E`, `m
 - DEDALE commands: `dedale_prep.py` (bz2 hours -> per-host parts), symlink `dedale_x` into `$R/train`, then the
   normal extract/train/evaluate steps. Source archive read by ranged requests; see docs/DATA_SOURCES.md.
 
+## Missed hosts and process-edge scoring (2026-12-12, v1.6 + audit floor, no retraining)
+
+`training/proc_extract.py` re-reads all 3271 extraction jobs (3 min on 8 cores) and keeps event-ID counts, time span and
+every process creation (Sysmon 1, Security 4688) per recording; `training/procdata.py` groups them into units with the
+train.py folds.
+- Audit coverage of the 11 missed hosts: all log process creation. The six ATLASv2 scenarios have Sysmon 1 (36-74 events)
+  and 4688 without command lines (180-390), 20-35 minute captures; apt29 day2 scranton has 102, apt3 it001 has 42. Only
+  three OTRF excerpts are tiny: apt29 day1 utica 18, apt29 day2 nashua 12, apt3 empire acct001 14 process creations. The
+  shortest clean machine has 45 (win11-client), the own computers 78 and 157. So "key events not logged" explains 3 of 11.
+- Shipped: `MIN_PROCESS_EVENTS = 25` in `wcs/ml.py`. Fewer process-creation events than that cannot give NO SIGNS: the
+  verdict becomes UNCLEAR ("insufficient audit data", shown in CLI and report). `training/coverage_eval.py`: 3 attacked hosts
+  lifted (hosts UNCLEAR+ 35 -> 38 / 46), 0 clean machines affected (0 / 44 below 25), COMPROMISED counts unchanged. The
+  threshold sits between 18 and 45, so it rests on three hosts: treat it as a floor ("nothing to judge"), not as a detector.
+- Process-edge model (`training/chains.py`, `chains_eval.py`): hashed linear model over unique (parent > command line)
+  edges, weak labels, host score = mean of the top-K edge scores or best logon session, thresholds from nested inner CV.
+  Leave-source-out AUC 0.56-0.68 over four settings (C 0.3 / 0.05 / 0.01, K 1 / 3 / 5, with and without parent/child
+  names), 1-3 of 46 hosts at UNCLEAR with 1-5 clean machines UNCLEAR, 0 of the 11 missed hosts caught. Edges that look
+  malicious in one dataset do not transfer to another, and the long clean logs (lab-vm, win2022-ad) always hold a high
+  scoring edge. Not deployed.
+
 ## Lab-VM Atomic Red Team packages (2026-12-12, v1.6, never trained on)
 Nine attack packages from the clean lab VM (execution, persistence, credential_access, discovery, defense_evasion,
 lateral_remote, impact, anti_forensics, chain_small_intrusion) plus seven clean packages of the same VM, scanned
