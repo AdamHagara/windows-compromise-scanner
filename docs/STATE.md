@@ -30,6 +30,16 @@ DEDALE clients are spread over the folds as held-out clean machines (`out_E`, `m
 - DEDALE commands: `dedale_prep.py` (bz2 hours -> per-host parts), symlink `dedale_x` into `$R/train`, then the
   normal extract/train/evaluate steps. Source archive read by ranged requests; see docs/DATA_SOURCES.md.
 
+## Lab-VM Atomic Red Team packages (2026-12-12, v1.6, never trained on)
+Nine attack packages from the clean lab VM (execution, persistence, credential_access, discovery, defense_evasion,
+lateral_remote, impact, anti_forensics, chain_small_intrusion) plus seven clean packages of the same VM, scanned
+with the shipped model and guns (`wcs scan`, results in `~/Claude/datasets/vmtest`):
+- Attack packages: 8 / 9 UNCLEAR (through smoking guns), 1 / 9 NO SIGNS (anti_forensics), 0 / 9 COMPROMISED.
+- Clean packages: 7 / 7 NO SIGNS (scores 2-8 / 100).
+- The model alone scores every package 0.005-0.006, like the clean ones: the log of the attacked VM is almost
+  entirely the same clean baseline, so aggregate features hardly change. Not added as a training fold, since
+  it would teach the image, not the attacks. Kept as an extra held-out check.
+
 ## Previous model: v1.5 (2026-12-12)
 
 Cross-validated (9 folds, leave-one-source-out, each test fold = one whole attack dataset + its clean machines),
