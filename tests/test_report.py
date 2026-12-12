@@ -44,6 +44,8 @@ def test_calm_result_reassures_and_shows_few_findings():
     s = summarize(res)
     assert s["calm"] and s["label"] == "No signs of compromise" and s["tone"] == "ok"
     assert "looks clean" in s["advice"] and len(s["top"]) == 3 and s["top_title"] == CALM_TITLE
+    assert [t["rule_id"] for t in s["more"]] == ["SIGMA:4"]   # behind "Show more"
+    assert "Show more (1)" in to_html(res)
     assert CALM_TITLE in to_html(res) and 0 < len(_todo(res, _group(res.findings))) <= 3
     assert to_pdf(res)[:4] == b"%PDF"
     res.model = {"score": 40.0, "verdict": "NO SIGNS OF COMPROMISE", "smoking_guns": ["HackTool - Mimikatz"]}
@@ -55,6 +57,7 @@ def test_summary_with_model():
     assert s["label"] == "Compromised" and s["score"] == 93 and s["tone"] == "bad"
     assert s["sev_counts"]["critical"] == 2 and s["sev_counts"]["low"] == 1
     assert [t["rule_id"] for t in s["top"]] == ["WCS-001", "SIGMA:1", "SIGMA:2"]   # low is left out
+    assert s["more"] == []
     assert s["top"][0]["count"] == 2 and s["top"][0]["why"] == "Sysmon 10, lsass.exe memory read."
     assert "LSASS" in s["top"][0]["advice"]
     assert s["host"] == "2 hosts" and s["smoking_guns"] == ["HackTool - Mimikatz"]
@@ -114,6 +117,7 @@ def test_gauge_and_timeline():
 @pytest.mark.skipif(sys.platform != "win32" and not os.environ.get("DISPLAY"), reason="needs a display")
 def test_summary_window():
     import tkinter as tk
+    from tkinter import ttk
     from wcs.gui import show_summary
     try:
         root = tk.Tk()
@@ -127,5 +131,16 @@ def test_summary_window():
         texts = [w.cget("text") for w in f.winfo_children() if isinstance(w, tk.Label)]
         assert s["label"] in str(f.winfo_children()[0].winfo_children()[0].cget("text"))
         assert any(s["top_title"] in t for t in texts)
+        res = _result()
+        res.findings += [Finding(f"SIGMA:{10 + i}", f"Extra {i}", "medium", [], "x.", "sigma",
+                                 "2026-12-07T11:50:00Z", "PC2", "b.evtx", 10 + i, {}) for i in range(6)]
+        g = tk.Frame(root)
+        g.pack()
+        s = show_summary(g, res)
+        more = [w for w in g.winfo_children() if isinstance(w, ttk.Button) and "Show more" in w.cget("text")]
+        assert len(s["top"]) == 5 and len(s["more"]) == 4 and len(more) == 1
+        more[0].invoke()
+        root.update()
+        assert not [w for w in g.winfo_children() if isinstance(w, ttk.Button) and "Show more" in str(w.cget("text"))]
     finally:
         root.destroy()
