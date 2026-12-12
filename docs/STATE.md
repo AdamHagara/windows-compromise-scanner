@@ -48,6 +48,21 @@ DESKTOP-SDN1RPT, logs extracted from the E01 images (`~/Claude/datasets/tools/e0
 kept as an extra held-out check. The search for further new data (Zenodo, GitHub, Hugging Face, Kaggle, Mendeley,
 IEEE DataPort, arXiv) found no other public real-PC or EVTX source; see docs/DATA_SOURCES.md.
 
+## More held-out checks (2026-12-12, v1.6, never trained on)
+- Clean-ish real-looking PCs from public DFIR scenarios (Digital Corpora, event logs only, no Sysmon): Narcos
+  Windows 10 PC 7 / 100 and Owl Windows 10 laptop 10 / 100, both NO SIGNS.
+- Four scripted multi-stage intrusion chains that are not Atomic Red Team (`vm/attacks/Invoke-Chain.ps1`,
+  `vm/run-chains.sh`), run on the lived-in lab VM (`clean-used` snapshot, network unplugged, Defender on):
+  ransomware (shadow-copy deletion, file encryption, log clearing, Defender exclusions, Run key and task) UNCLEAR
+  (50 / 100, raw 0.036); credential theft + lateral movement, discovery + exfiltration, and LOLBin persistence
+  are all NO SIGNS (3 / 100, raw 0.0063, the same as the clean VM). Defender blocked parts of three chains
+  (lsass dump, hive save, AMSI-flagged scripts) and `wmic` does not exist on this Windows build, so those
+  chains are partial, but the traces that did run (new local admin, service creation, RDP enabled, WMI
+  subscription, certutil/bitsadmin, archive creation) did not move the model or the smoking guns.
+  Same weakness as the Atomic packages: the log of the attacked VM is almost entirely the clean baseline, so
+  whole-log aggregate features barely change. Not added to training (it would teach the image). The model
+  needs per-event or per-time-window evidence for such short intrusions on a lived-in machine.
+
 ## Previous model: v1.5 (2026-12-12)
 
 Cross-validated (9 folds, leave-one-source-out, each test fold = one whole attack dataset + its clean machines),

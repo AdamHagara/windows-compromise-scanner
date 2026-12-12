@@ -59,6 +59,13 @@ Reviewed 2026-12-12 (second search, new sources):
 - The Stolen Szechuan Sauce (DFIR Madness case 001, 2020): E01 images of a compromised domain controller
   (Server 2012) and a compromised Windows 10 desktop. Logs extracted from the images with dissect (no Sysmon,
   Security/System/PowerShell and about 15 other channels). Used only as a held-out check, see docs/STATE.md.
+- Digital Corpora scenarios (public, no registration, S3 with range requests; no download of whole images needed:
+  `~/Claude/datasets/tools/http_e01_evtx.py` reads only the NTFS blocks of the event logs, 0.4-2.6 GB fetched per
+  image): 2019 Narcos `Narcos-CCleaner.E01` (Windows 10 PC of a scenario user, Security/System/Application and
+  about 100 other channels, no Sysmon) and 2019 Owl `HD1.E01` (Windows 10 laptop of a scenario user, Application,
+  Security, System only). Both used as held-out clean-ish PCs, see docs/STATE.md. 2019 Tuck is macOS; the
+  Narcos-1..3 images are zipped (no range access) and were not fetched. Magnet CTF 2023 Windows 11 (49 GB) is
+  hosted at Magnet, not fetched.
 
 Reviewed and not used (2026-12-10): Cyber Czech 2019 (Masaryk University; Security/System/Application only,
 no process command lines, a whole exercise network under attack with no per-host labels), WinLOLBIN-GT
