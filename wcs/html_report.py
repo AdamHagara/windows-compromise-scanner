@@ -73,6 +73,7 @@ ol.todo li:first-child{border-top:0}
 ol.todo li:before{content:counter(t);width:26px;height:26px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-weight:700;font-size:14px}
 ol.todo .t{font-weight:700}ol.todo .t a{color:inherit;text-decoration:none}ol.todo .t a:hover{text-decoration:underline}
 ol.todo p{margin:2px 0;font-size:15px}ol.todo .do{color:var(--ink2)}
+details.more>summary{cursor:pointer;font-weight:700;padding:10px 0;color:var(--ink2)}details.more>summary:hover{text-decoration:underline}
 .tactics{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
 .tac{display:flex;flex-direction:column;justify-content:flex-start;border:1px solid var(--line);border-radius:10px;padding:10px 12px 10px 16px;background:var(--card);text-align:left;font:inherit;color:inherit;cursor:pointer;position:relative;overflow:hidden}
 .tac:disabled{cursor:default;opacity:.55}
@@ -476,13 +477,20 @@ def render(res, groups, matrix, sev_counts, assumptions, max_groups: int = 400) 
                "them." if s["calm"] else "The most severe findings, with what was seen and what to do.")
         H.append(f"<p class='sub'>{_e(sub)}</p><ol class='todo'>")
         seen = {}
-        for i, t in enumerate(s["top"], 1):
+
+        def item(i, t):
             same = seen.setdefault(t["advice"], i)
             todo = t["advice"] if same == i else f"Same check as item {same}."
-            H.append(f"<li><div><div class='t'>{_badge(t['severity'])} <a href='#{_anchor(t['rule_id'])}'>{_e(t['title'])}</a>"
-                     f" <span class='hits'>· {t['count']:,}×</span></div><p>{_e(t['why'])}</p>"
-                     f"<p class='do'>{_e(todo)}</p></div></li>")
+            return (f"<li><div><div class='t'>{_badge(t['severity'])} <a href='#{_anchor(t['rule_id'])}'>{_e(t['title'])}</a>"
+                    f" <span class='hits'>· {t['count']:,}×</span></div><p>{_e(t['why'])}</p>"
+                    f"<p class='do'>{_e(todo)}</p></div></li>")
+        H += [item(i, t) for i, t in enumerate(s["top"], 1)]
         H.append("</ol>")
+        if s["more"]:
+            k = len(s["top"])
+            H.append(f"<details class='more'><summary>Show more ({len(s['more'])})</summary>"
+                     f"<ol class='todo' style='counter-reset:t {k}'>"
+                     + "".join(item(i, t) for i, t in enumerate(s["more"], k + 1)) + "</ol></details>")
     else:
         H.append("<p class='sub'>No findings of medium or higher severity.</p>")
     H.append("</section></div>")

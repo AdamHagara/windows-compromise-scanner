@@ -191,6 +191,47 @@ def _sev_box(parent, sev: str, n: int):
     return box
 
 
+def _finding_row(parent, t: dict, wrap: int, **pack_kw):
+    """One finding: severity badge, title with hit count, one line on what was seen."""
+    row = tk.Frame(parent, bg="white")
+    row.pack(anchor="w", fill="x", pady=3, **pack_kw)
+    tk.Label(row, text=f" {t['severity'].upper()} ", font=(FONT, 8, "bold"), fg="white",
+             bg=SEV_COLOR[t["severity"]], width=9).pack(side="left", anchor="n", pady=(2, 0))
+    txt = tk.Frame(row, bg="white")
+    txt.pack(side="left", padx=(8, 0), fill="x")
+    hits = f"  ({t['count']:,}\u00d7)" if t["count"] > 1 else ""
+    tk.Label(txt, text=t["title"] + hits, font=(FONT, 10, "bold"), bg="white", justify="left",
+             wraplength=wrap - px(parent, 90)).pack(anchor="w")
+    tk.Label(txt, text=t["why"], font=(FONT, 9), fg=GREY, bg="white", justify="left",
+             wraplength=wrap - px(parent, 90)).pack(anchor="w")
+    return row
+
+
+def _scroll_list(parent, width: int, height: int):
+    """(outer, inner): a fixed-height scrollable area, so a long list never makes the window taller than the screen."""
+    outer = tk.Frame(parent, bg="white")
+    cv = tk.Canvas(outer, width=width, height=height, bg="white", highlightthickness=0)
+    sb = ttk.Scrollbar(outer, orient="vertical", command=cv.yview)
+    inner = tk.Frame(cv, bg="white")
+    inner.bind("<Configure>", lambda e: cv.configure(scrollregion=cv.bbox("all")))
+    cv.create_window((0, 0), window=inner, anchor="nw")
+    cv.configure(yscrollcommand=sb.set)
+    cv.pack(side="left", fill="both", expand=True)
+    sb.pack(side="right", fill="y")
+
+    def wheel(e):
+        cv.yview_scroll(-1 if (getattr(e, "num", 0) == 4 or e.delta > 0) else 1, "units")
+    def on(_):
+        for ev in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
+            cv.bind_all(ev, wheel)
+    def off(_):
+        for ev in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
+            cv.unbind_all(ev)
+    outer.bind("<Enter>", on)
+    outer.bind("<Leave>", off)
+    return outer, inner
+
+
 def show_summary(f: tk.Frame, res, app=None, before=None):
     """The short result view: verdict and score, severity counts, top five findings, report buttons.
     `app` (App or None) gets the button callbacks; without it the buttons do nothing (previews, tests)."""
@@ -227,17 +268,18 @@ def show_summary(f: tk.Frame, res, app=None, before=None):
     tk.Label(f, text=s["top_title"] if s["top"] else "No findings of medium or higher severity.",
              font=(FONT, 11, "bold"), bg="white").pack(anchor="w", pady=(0, 4), **kw)
     for t in s["top"]:
-        row = tk.Frame(f, bg="white")
-        row.pack(anchor="w", fill="x", pady=3, **kw)
-        tk.Label(row, text=f" {t['severity'].upper()} ", font=(FONT, 8, "bold"), fg="white",
-                 bg=SEV_COLOR[t["severity"]], width=9).pack(side="left", anchor="n", pady=(2, 0))
-        txt = tk.Frame(row, bg="white")
-        txt.pack(side="left", padx=(8, 0), fill="x")
-        hits = f"  ({t['count']:,}\u00d7)" if t["count"] > 1 else ""
-        tk.Label(txt, text=t["title"] + hits, font=(FONT, 10, "bold"), bg="white", justify="left",
-                 wraplength=wrap - px(f, 90)).pack(anchor="w")
-        tk.Label(txt, text=t["why"], font=(FONT, 9), fg=GREY, bg="white", justify="left",
-                 wraplength=wrap - px(f, 90)).pack(anchor="w")
+        _finding_row(f, t, wrap, **kw)
+    if s["more"]:
+        more = ttk.Button(f, text=f"Show more ({len(s['more'])})")
+        more.pack(anchor="w", pady=(6, 0), **kw)
+
+        def expand():
+            outer, inner = _scroll_list(f, wrap, px(f, 260))
+            outer.pack(anchor="w", fill="x", pady=(4, 0), before=more)
+            for t in s["more"]:
+                _finding_row(inner, t, wrap - px(f, 20))
+            more.destroy()
+        more.configure(command=expand)
 
     btns = tk.Frame(f, bg="white")
     btns.pack(anchor="w", pady=(16, 0), **kw)

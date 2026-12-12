@@ -83,6 +83,7 @@ def top_findings(groups, n: int = 5, min_rank: int = 2) -> list[dict]:
 
 
 CALM_TOP = 3
+MORE_MAX = 100   # findings behind "Show more" (medium and up)
 CALM_TITLE = "Worth a look (most likely harmless)"
 
 
@@ -108,6 +109,8 @@ def summarize(res, groups=None, n_top: int = 5) -> dict:
         label, score, guns = v.capitalize(), None, []
         tone = {"COMPROMISED": "bad", "SUSPICIOUS": "warn"}.get(v, "ok")
     quiet = calm(res)
+    k = CALM_TOP if quiet else n_top
+    ranked = top_findings(groups, k + MORE_MAX)   # first k shown, the rest behind "Show more"
     return {
         "calm": quiet, "top_title": CALM_TITLE if quiet else "Top findings",
         "label": label, "advice": adv, "score": score, "tone": tone, "smoking_guns": guns,
@@ -116,6 +119,6 @@ def summarize(res, groups=None, n_top: int = 5) -> dict:
         "hosts": hosts, "events": res.events, "files": len(res.files),
         "first": res.first, "last": res.last,
         "sev_counts": _sev_counts(res.findings), "rules_matched": len(groups),
-        "top": top_findings(groups, CALM_TOP if quiet else n_top),
+        "top": ranked[:k], "more": ranked[k:],
         "coverage_notes": res.coverage_notes(),
     }
