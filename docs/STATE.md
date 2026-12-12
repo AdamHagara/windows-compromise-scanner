@@ -3,7 +3,34 @@
 Short handover for the next work session. Details: docs/model.md (model history), docs/DATA_SOURCES.md
 (datasets, licenses, rejected sources), docs/research-notes.md (ideas).
 
-## Current model: v1.5 (2026-12-12)
+## Current model: v1.6 (2026-12-12)
+
+v1.5 plus eight DEDALE workstations (Winlogbeat, simulated users) as clean machines. Same 9 folds as v1.5; the
+DEDALE clients are spread over the folds as held-out clean machines (`out_E`, `metrics_E.md`).
+
+| | v1.5 model | v1.5 + guns | v1.6 model | v1.6 + guns (shipped) |
+|---|---|---|---|---|
+| Clean machines COMPROMISED | 0 / 36 | 0 / 36 | 0 / 44 | 0 / 44 |
+| Clean machines UNCLEAR or worse | 3 / 36 | 4 / 36 | 6 / 44 | 7 / 44 |
+| Attacked hosts UNCLEAR or worse | 28 / 46 | 31 / 46 | 25 / 46 | 35 / 46 |
+| Attacked hosts COMPROMISED | 3 / 46 | 21 / 46 | 6 / 46 | 17 / 46 |
+| F1 hosts (UNCLEAR+) | 0.73 | 0.77 | 0.65 | 0.80 |
+| F1 samples (UNCLEAR+) | 0.63 | 0.66 | 0.64 | 0.67 |
+| Pooled CV AUC / train AUC (gap) | 0.83 / 0.90 (0.07) | | 0.85 / 0.90 (0.05) | |
+
+- Held-out: all 8 DEDALE clients and both new home PCs are NO SIGNS. Clean UNCLEAR+ machines: bots2 (4),
+  bots3-jwortos-l, github-runner, lab-vm. The share of clean machines at UNCLEAR rose from 11 % to 16 %
+  (thresholds are recomputed from CV every run; fold-layout noise is about +-2 hosts).
+- Train fit: 41 / 46 hosts UNCLEAR+ and 24 / 46 COMPROMISED (no guns); held out 25 / 46 and 6 / 46.
+- Per dataset UNCLEAR+ (model + guns): Atomic-EVTX 91 %, BOTS 100 %, campaigns 76 %, OTRF 71 %, Hayabusa 68 %,
+  ATLASv2 62 %, EVTX-ATTACK-SAMPLES 45 %, Splunk 40 %, EVTX-to-MITRE 33 %.
+- Hosts not flagged (11 / 46): 6 ATLASv2 scenarios, apt29 day 1 utica, apt29 day 2 nashua and scranton,
+  apt3 empire acct001 and it001.
+- Shipped: UNCLEAR threshold 0.920, COMPROMISED threshold 0.9957, 198 guns.
+- DEDALE commands: `dedale_prep.py` (bz2 hours -> per-host parts), symlink `dedale_x` into `$R/train`, then the
+  normal extract/train/evaluate steps. Source archive read by ranged requests; see docs/DATA_SOURCES.md.
+
+## Previous model: v1.5 (2026-12-12)
 
 Cross-validated (9 folds, leave-one-source-out, each test fold = one whole attack dataset + its clean machines),
 model + smoking guns, `training/evaluate_cv.py`:
