@@ -47,6 +47,19 @@ arXiv papers) only publish simulated or lab-generated benign activity, or anonym
   chain; the missing intermediate was fetched from the AIA URL in the certificate and verification stayed on.
   Used as clean machines (every fourth client, 8 machines) once validated, see docs/STATE.md.
 
+Reviewed 2026-12-12 (second search, new sources): 
+- Cross-platform ransomware campaign (Zenodo 24288523, CC BY 4.0, 100 runs, 4.8 GB): Windows telemetry is Procmon
+  PML plus a Sysmon process-tree CSV, no EVTX. Not used.
+- BCCC-Mal-NetMemLog-2026 (York University; 2,000 malware and 250 benign samples run one by one in a Windows 11
+  VM): per-sample executions, access through a request form; not fetched.
+- ADFIR forensic dataset and the Windows forensics artefacts set (Mendeley, CC BY 4.0): Plaso-derived CSV tables,
+  no event logs. Not used. SecureCorpus (IEEE DataPort): processed Sysmon features of malware only. Not used.
+- arXiv 2606.18190 multi-source ATT&CK-labeled logs: no public download found. Kaggle and Hugging Face: nothing
+  with real Windows event logs (BETH is Linux).
+- The Stolen Szechuan Sauce (DFIR Madness case 001, 2020): E01 images of a compromised domain controller
+  (Server 2012) and a compromised Windows 10 desktop. Logs extracted from the images with dissect (no Sysmon,
+  Security/System/PowerShell and about 15 other channels). Used only as a held-out check, see docs/STATE.md.
+
 Reviewed and not used (2026-12-10): Cyber Czech 2019 (Masaryk University; Security/System/Application only,
 no process command lines, a whole exercise network under attack with no per-host labels), WinLOLBIN-GT
 (Zenodo 20533434, CC BY 4.0; per-process CSV features, not host logs). Candidate for later: DEDALE (Inria,
