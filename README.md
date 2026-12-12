@@ -64,7 +64,7 @@ recordings, 46 whole attacked computers, 44 clean computers.
 
 | | Result |
 |---|---|
-| Attacked computers flagged (UNCLEAR or COMPROMISED) | 35 of 46 |
+| Attacked computers flagged (UNCLEAR or COMPROMISED) | 35 of 46 (38 of 46 with the insufficient-audit-data floor) |
 | Attacked computers called COMPROMISED | 17 of 46 |
 | Clean computers called COMPROMISED | 0 of 44 |
 | Clean computers called UNCLEAR | 7 of 44 |
@@ -75,6 +75,10 @@ The numbers change with every model version and move by about two computers betw
 fold layout; docs/model.md keeps the history and docs/STATE.md the per-dataset numbers.
 
 ## Limits
+
+- A short intrusion on a lived-in PC can come back NO SIGNS: 12 paired lab-VM intrusions (ransomware, credential theft,
+  recon/exfiltration, LOLBin persistence, Defender on) next to ordinary admin activity were all scored NO SIGNS (3 / 100),
+  like their clean twins. Logs with fewer than 25 process-creation events are reported as UNCLEAR (insufficient audit data).
 
 - Clean machines: lab VMs, university lab PCs (COMISET), company workstations (Splunk BOTS), a GitHub
   Actions runner, two own computers and eight simulated workstations from the DEDALE testbed. Logs from more everyday PCs would help most.

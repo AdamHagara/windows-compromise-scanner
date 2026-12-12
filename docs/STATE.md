@@ -50,6 +50,19 @@ train.py folds.
   malicious in one dataset do not transfer to another, and the long clean logs (lab-vm, win2022-ad) always hold a high
   scoring edge. Not deployed.
 
+## Paired lab-VM runs and the v1.7 candidate (2026-12-12, not shipped)
+
+`vm/run-pairs.sh`: from the lived-in `clean-used` snapshot, network unplugged, Defender ON, three repetitions of a clean
+twin (admin-activity background only) and four attack twins (the four scripted chains after the same background): 3 clean
+and 12 attack packages in `test-runs/` (pair1-3, not in git). Shipped v1.6 + audit floor scans all 15 as NO SIGNS (3 / 100):
+whole-log scoring cannot see an intrusion that is a few dozen events in a 300 MB log.
+Candidate (`out_F`, metrics_F.md): same data plus the 12 attack packages as a tenth fold "Lab-VM pairs" (the three clean twins
+held out with them; `labvm_pairs` source in extract.py, `labvm-pairN` baselines). Result against v1.6: pooled CV AUC 0.851 /
+train 0.893 (gap 0.042, was 0.05), but fold AUC of the pairs fold 0.008 (the twins and the attacks score alike, 0.003), 0 / 12
+pairs flagged, and the clean lab-VM machine became COMPROMISED (p 0.9991 against 0.9955; v1.6: 0 / 44, here 1 / 47). Gate
+(no clean COMPROMISED) failed, so v1.6 stays shipped. The pairs cannot be learned from whole-log features: the next step must
+be a per-event or per-window method that is trained on pair differences, not more pairs of the same kind.
+
 ## Lab-VM Atomic Red Team packages (2026-12-12, v1.6, never trained on)
 Nine attack packages from the clean lab VM (execution, persistence, credential_access, discovery, defense_evasion,
 lateral_remote, impact, anti_forensics, chain_small_intrusion) plus seven clean packages of the same VM, scanned

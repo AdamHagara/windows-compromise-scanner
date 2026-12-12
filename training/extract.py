@@ -281,6 +281,13 @@ def jobs():
             files = sorted((str(f) for f in h.glob("*.jsonl.gz")), key=lambda f: Path(f).name.split("_")[2])
             if files:
                 J.append(("benign_dedale-" + h.name, h.name, 0, "otrf", files, 0, 1))
+    # Lab-VM pairs (vm/run-pairs.sh): one attack package per directory; the clean twins are baseline/labvm-pairN
+    proot = D / "labvm_pairs"
+    if proot.exists():
+        for d in sorted(proot.iterdir()):
+            files = sorted(str(x) for x in d.glob("*.evtx"))
+            if files:
+                J.append(("labvm_pairs", _safe(d.name), 1, "evtx", files, 0, 1))
     vm = D / "vm"
     if vm.exists():
         for f in sorted(vm.rglob("*.evtx")):

@@ -38,7 +38,7 @@ ATTACK_GROUP = {"evtx_attack_samples": "EVTX-ATTACK-SAMPLES", "evtx_to_mitre": "
                 "hayabusa_yamato": "Hayabusa+DeepBlueCLI", "deepbluecli": "Hayabusa+DeepBlueCLI",
                 "otrf": "OTRF Security-Datasets", "splunk": "Splunk attack_data", "atomic_evtx": "Atomic-EVTX",
                 "otrf_campaign": "Whole-host campaigns", "atlasv2": "ATLASv2",
-                "comiset_attacked": "Whole-host campaigns", "bots": "Splunk BOTS"}
+                "comiset_attacked": "Whole-host campaigns", "bots": "Splunk BOTS", "labvm_pairs": "Lab-VM pairs"}
 # fold k: (held-out attack dataset, held-out clean machines)
 FOLDS = [
     ("EVTX-ATTACK-SAMPLES", ["win10-client"]),
@@ -50,6 +50,7 @@ FOLDS = [
     ("Whole-host campaigns", []),             # OTRF APT29/APT3/LSASS campaigns, every log of an attacked host
     ("ATLASv2", ["atlasv2-h1", "atlasv2-h2"]),  # attack day and benign days of the same two hosts
     ("Splunk BOTS", "bots"),                    # attacked and clean workstations of the same company
+    ("Lab-VM pairs", "labvm-pair"),            # attack twins and clean twins of the same lab VM (vm/run-pairs.sh)
 ]
 _ENV = __import__("os").environ
 # Sources left out of a run: comma-separated prefixes of "source/recording" (e.g. "bots/bots1-,benign_clean-pc-1")
