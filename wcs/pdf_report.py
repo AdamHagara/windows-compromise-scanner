@@ -19,6 +19,7 @@ from .advice import advice
 from .model import sev_rank, technique_name
 from .report import ASSUMPTIONS, SEV_ORDER, _group, _mitre_matrix, _sev_counts
 from .summary import BANDS, band, score_text  # noqa: F401  (also imported from here by older callers)
+from .summary import CALM_TITLE, CALM_TOP, calm
 from .summary import verdict as _verdict
 
 DATA = Path(__file__).parent / "data"
@@ -157,12 +158,13 @@ def _timeline(pdf: _Doc, findings):
 
 
 def _todo(res, groups, n: int = 5):
-    """Most severe findings with distinct advice, for the top of the report. Empty when the model sees no signs."""
-    if res.model and res.model.get("score", 100) < 30:
-        return []
+    """Most severe findings with distinct advice, for the top of the report. On a calm result (no real danger)
+    only the few most unusual ones, presented as most likely harmless."""
+    quiet = calm(res)
+    n, min_rank = (CALM_TOP, 2) if quiet else (n, 3)
     out, seen = [], set()
     for g in groups:   # sorted by severity, then hits
-        if sev_rank(g["severity"]) < 3 or len(out) >= n:
+        if sev_rank(g["severity"]) < min_rank or len(out) >= n:
             break
         text = advice(g["techniques"])
         if text not in seen:
@@ -197,7 +199,7 @@ def to_pdf(res, max_groups: int = 150, max_examples: int = 3) -> bytes:
     links: dict = {}   # rule id -> link to its details
     todo = _todo(res, groups)
     if todo:
-        pdf.h2("What to check first")
+        pdf.h2(CALM_TITLE if calm(res) else "What to check first")
         pdf.font()
         with pdf.table(col_widths=(62, pdf.width - 62), first_row_as_headings=False) as t:
             for g, text in todo:

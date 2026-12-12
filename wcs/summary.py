@@ -18,12 +18,13 @@ BANDS = [
                               "now.", "bad"),
     (50, "Suspicious", "Signs that also occur on clean machines, such as software installs and admin work. "
                        "Review the findings.", "warn"),
-    (30, "Low suspicion", "A few signs that are common on clean machines. Check the findings only if something "
-                          "looks unfamiliar.", "ok"),
-    (0, "No signs of compromise", "No pattern typical of an attack. This depends on log coverage; see Missing "
-                                  "logs below.", "ok"),
+    (30, "Most likely clean", "Nothing points clearly to an attack. A few entries are a little unusual; they "
+                              "usually come from updates, software installs or admin tools. Look at them only if "
+                              "you don't recognise them.", "ok"),
+    (0, "No signs of compromise", "Your computer looks clean: nothing in the logs points to an attack. Below are "
+                                  "the few most unusual entries, which are almost always harmless.", "ok"),
 ]
-BAND_HELP = ("Bands: 0-29 no signs, 30-49 low, 50-69 suspicious, 70-89 highly suspicious, 90-100 compromised. "
+BAND_HELP = ("Bands: 0-29 no signs, 30-49 most likely clean, 50-69 suspicious, 70-89 highly suspicious, 90-100 compromised. "
              "The score is not a probability.")
 
 
@@ -81,6 +82,17 @@ def top_findings(groups, n: int = 5, min_rank: int = 2) -> list[dict]:
     return out
 
 
+CALM_TOP = 3
+CALM_TITLE = "Worth a look (most likely harmless)"
+
+
+def calm(res) -> bool:
+    """True when the model sees no real danger (score below 50, no smoking guns): the result should reassure,
+    and only the few most unusual findings are shown."""
+    m = res.model
+    return bool(m) and m["score"] < 50 and not m.get("smoking_guns")
+
+
 def summarize(res, groups=None, n_top: int = 5) -> dict:
     """Everything the short result view needs, as plain data."""
     from .report import _group, _sev_counts
@@ -95,13 +107,15 @@ def summarize(res, groups=None, n_top: int = 5) -> dict:
         v, adv = res.verdict()
         label, score, guns = v.capitalize(), None, []
         tone = {"COMPROMISED": "bad", "SUSPICIOUS": "warn"}.get(v, "ok")
+    quiet = calm(res)
     return {
+        "calm": quiet, "top_title": CALM_TITLE if quiet else "Top findings",
         "label": label, "advice": adv, "score": score, "tone": tone, "smoking_guns": guns,
         "rules_only": not res.model,
         "host": hosts[0] if len(hosts) == 1 else f"{len(hosts)} hosts" if hosts else "no events",
         "hosts": hosts, "events": res.events, "files": len(res.files),
         "first": res.first, "last": res.last,
         "sev_counts": _sev_counts(res.findings), "rules_matched": len(groups),
-        "top": top_findings(groups, n_top),
+        "top": top_findings(groups, CALM_TOP if quiet else n_top),
         "coverage_notes": res.coverage_notes(),
     }

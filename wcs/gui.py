@@ -224,7 +224,7 @@ def show_summary(f: tk.Frame, res, app=None, before=None):
         _sev_box(sev, name, s["sev_counts"][name]).grid(row=0, column=i, sticky="we", padx=(0 if i == 0 else 8, 0))
         sev.columnconfigure(i, weight=1, uniform="sev")
 
-    tk.Label(f, text="Top findings" if s["top"] else "No findings of medium or higher severity.",
+    tk.Label(f, text=s["top_title"] if s["top"] else "No findings of medium or higher severity.",
              font=(FONT, 11, "bold"), bg="white").pack(anchor="w", pady=(0, 4), **kw)
     for t in s["top"]:
         row = tk.Frame(f, bg="white")
