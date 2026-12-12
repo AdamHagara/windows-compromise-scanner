@@ -54,7 +54,9 @@ def _from_winlogbeat(d: dict) -> dict:
 
 def iter_otrf(path):
     """OTRF / Mordor: NXLog JSON, one event per line, EventData fields at top level."""
-    with open(path, encoding="utf-8", errors="replace") as fh:
+    import gzip
+    opener = gzip.open if str(path).endswith(".gz") else open
+    with opener(path, "rt", encoding="utf-8", errors="replace") as fh:
         for line in fh:
             line = line.strip()
             if not line.startswith("{"):

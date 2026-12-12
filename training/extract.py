@@ -270,6 +270,17 @@ def jobs():
             by_dir.setdefault(f.parent, []).append(str(f))
         for d, files in sorted(by_dir.items()):
             J.append(("splunk_big", _safe(str(d.relative_to(sroot))), 1, "splunk", files, 0, 1))
+    # DEDALE (Inria, CC BY 4.0): clean workstations of the first two benign weeks (dedale_prep.py output).
+    # The 30 clients share one image and one user-behaviour generator, so every fourth client is used:
+    # eight machines are enough to represent the testbed without letting it dominate the clean side.
+    droot = D / "dedale_x"
+    if droot.exists():
+        hosts = sorted((h for h in droot.iterdir() if h.is_dir() and h.name.startswith("client")),
+                       key=lambda h: int(h.name[6:]))
+        for h in hosts[::4]:
+            files = sorted((str(f) for f in h.glob("*.jsonl.gz")), key=lambda f: Path(f).name.split("_")[2])
+            if files:
+                J.append(("benign_dedale-" + h.name, h.name, 0, "otrf", files, 0, 1))
     vm = D / "vm"
     if vm.exists():
         for f in sorted(vm.rglob("*.evtx")):
