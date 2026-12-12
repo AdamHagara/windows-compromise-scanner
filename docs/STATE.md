@@ -40,6 +40,14 @@ with the shipped model and guns (`wcs scan`, results in `~/Claude/datasets/vmtes
   entirely the same clean baseline, so aggregate features hardly change. Not added as a training fold, since
   it would teach the image, not the attacks. Kept as an extra held-out check.
 
+## Szechuan Sauce held-out check (2026-12-12, v1.6, never trained on)
+Two whole attacked hosts from The Stolen Szechuan Sauce (DFIR Madness case 001): domain controller DC01 and
+DESKTOP-SDN1RPT, logs extracted from the E01 images (`~/Claude/datasets/tools/e01_evtx.py`, dissect in
+`~/Claude/datasets/venv_dissect`). Shipped model with Sigma: both UNCLEAR (50/100; raw model output 0.76 and
+0.32), neither COMPROMISED. Only two hosts, no Sysmon, about 2 days of logs each: not added as training data,
+kept as an extra held-out check. The search for further new data (Zenodo, GitHub, Hugging Face, Kaggle, Mendeley,
+IEEE DataPort, arXiv) found no other public real-PC or EVTX source; see docs/DATA_SOURCES.md.
+
 ## Previous model: v1.5 (2026-12-12)
 
 Cross-validated (9 folds, leave-one-source-out, each test fold = one whole attack dataset + its clean machines),
