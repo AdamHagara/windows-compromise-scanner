@@ -76,9 +76,7 @@ fold layout; docs/model.md keeps the history and docs/STATE.md the per-dataset n
 
 ## Limits
 
-- A short intrusion on a lived-in PC can come back NO SIGNS: 12 paired lab-VM intrusions (ransomware, credential theft,
-  recon/exfiltration, LOLBin persistence, Defender on) next to ordinary admin activity were all scored NO SIGNS (3 / 100),
-  like their clean twins. Logs with fewer than 25 process-creation events are reported as UNCLEAR (insufficient audit data).
+- A short intrusion on a lived-in PC can come back NO SIGNS (lab-VM Atomic and scripted chains: see docs/STATE.md). Logs with fewer than 25 process-creation events are reported as UNCLEAR (insufficient audit data).
 
 - Clean machines: lab VMs, university lab PCs (COMISET), company workstations (Splunk BOTS), a GitHub
   Actions runner, two own computers and eight simulated workstations from the DEDALE testbed. Logs from more everyday PCs would help most.
