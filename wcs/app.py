@@ -197,6 +197,7 @@ def run(args, say=_say, on_stage=None, on_file=None, result=None) -> int:
             shutil.rmtree(tmp, ignore_errors=True)
         elif tmp:
             say(f"\nExported logs kept in {tmp}")
+            result["logs"] = tmp
 
     if res.model:
         from .summary import band, score_text

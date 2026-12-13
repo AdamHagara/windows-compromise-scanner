@@ -28,7 +28,7 @@ class App:
         self.root, self.args = root, args
         self.q: queue.Queue = queue.Queue()
         self.q2: queue.Queue = queue.Queue()
-        self.html = self.pdf = self.base = self.res = self.pdf_btn = None
+        self.html = self.pdf = self.base = self.res = self.pdf_btn = self.logs = None
         root.title("Windows Compromise Scanner")
         root.configure(bg="white")
         root.resizable(False, False)
@@ -56,6 +56,11 @@ class App:
 
         self.start = ttk.Button(f, text="Start", style="Big.TButton", command=self.go)
         self.start.pack(anchor="w")
+        self.keep_logs = tk.BooleanVar(value=bool(getattr(args, "keep_logs", False)))
+        self.keep_cb = tk.Checkbutton(f, text="Keep the exported logs (as .evtx files, for later analysis)",
+                                      variable=self.keep_logs, font=(FONT, 9), bg="white", activebackground="white",
+                                      anchor="w")
+        self.keep_cb.pack(anchor="w", pady=(10, 0))
 
         self.status = tk.Label(f, text="", font=(FONT, 10), bg="white", justify="left", wraplength=px(root, WRAP))
         self.bar = ttk.Progressbar(f, length=px(root, WRAP), mode="determinate", maximum=100)
@@ -65,7 +70,9 @@ class App:
 
     # ------------------------------------------------------------------ worker
     def go(self):
+        self.args.keep_logs = bool(self.keep_logs.get())
         self.start.pack_forget()
+        self.keep_cb.pack_forget()
         self.status.config(text="Starting ...")
         self.status.pack(anchor="w")
         self.bar.pack(anchor="w", pady=(8, 0))
@@ -120,6 +127,10 @@ class App:
         self.status.pack_forget()
         self.intro.pack_forget()
         show_summary(self.frame, res, self, before=self.footer)
+        self.logs = result.get("logs")
+        if self.logs:
+            tk.Label(self.frame, text=f"Exported logs kept in: {self.logs}", font=(FONT, 9), fg=GREY, bg="white",
+                     justify="left", wraplength=px(self.root, WRAP)).pack(anchor="w", pady=(10, 0), before=self.footer)
 
     def fail(self, text):
         self.bar.stop()

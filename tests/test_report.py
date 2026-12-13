@@ -144,3 +144,26 @@ def test_summary_window():
         assert not [w for w in g.winfo_children() if isinstance(w, ttk.Button) and "Show more" in str(w.cget("text"))]
     finally:
         root.destroy()
+
+
+@pytest.mark.skipif(sys.platform != "win32" and not os.environ.get("DISPLAY"), reason="needs a display")
+def test_keep_logs_checkbox(monkeypatch):
+    import argparse
+    import tkinter as tk
+    from wcs import gui
+    try:
+        root = tk.Tk()
+    except tk.TclError:
+        pytest.skip("no display")
+    try:
+        args = argparse.Namespace(keep_logs=False)
+        app = gui.App(root, args)
+        monkeypatch.setattr(app, "work", lambda: None)
+        monkeypatch.setattr(app, "poll", lambda: None)
+        assert app.keep_logs.get() is False
+        app.keep_logs.set(True)
+        app.go()
+        assert args.keep_logs is True
+        assert not app.keep_cb.winfo_ismapped()
+    finally:
+        root.destroy()
