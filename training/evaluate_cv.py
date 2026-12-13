@@ -30,7 +30,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-WHOLE = ("otrf_campaign/", "atlasv2/", "comiset_attacked/", "bots/", "labvm_pairs/")
+WHOLE = ("otrf_campaign/", "atlasv2/", "comiset_attacked/", "bots/", "labvm_pairs/", "gambit/")
 LEVEL = {"NO SIGNS": 0, "UNCLEAR": 1, "COMPROMISED": 2}
 
 

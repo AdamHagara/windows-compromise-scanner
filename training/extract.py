@@ -281,6 +281,19 @@ def jobs():
             files = sorted((str(f) for f in h.glob("*.jsonl.gz")), key=lambda f: Path(f).name.split("_")[2])
             if files:
                 J.append(("benign_dedale-" + h.name, h.name, 0, "otrf", files, 0, 1))
+    # GAMBiT Experiment 2, participant E02P01 (gambit_prep.py): the four hosts the attacker's Kali log names (domain controller,
+    # mail, file server, IT workstation) after the first attacker command are attacked hosts; the logs of seven hosts before
+    # that moment (the same four plus three untouched ones) are clean machines. Same image and user simulator: few machines.
+    groot = D / "gambit_x"
+    if groot.exists():
+        for h in ("site-dc", "site-mail", "site-file", "it-win10-1"):
+            files = sorted(str(f) for f in (groot / "post" / h).glob("*.jsonl.gz"))
+            if files:
+                J.append(("gambit", f"gambit-{h}", 1, "otrf", files, 0, 1))
+        for h in ("site-dc", "site-mail", "site-file", "it-win10-1", "fin-win10-2", "sales-win10-3", "dev-win10-1"):
+            files = sorted(str(f) for f in (groot / "pre" / h).glob("*.jsonl.gz"))
+            if files:
+                J.append(("benign_gambit-" + h, f"gambit-{h}", 0, "otrf", files, 0, 1))
     # Lab-VM pairs (vm/run-pairs.sh): one attack package per directory; the clean twins are baseline/labvm-pairN
     proot = D / "labvm_pairs"
     if proot.exists():
