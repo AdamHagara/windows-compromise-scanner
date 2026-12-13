@@ -33,11 +33,13 @@ finish() {   # finish <label> <scenario> <techniques> <notes>
     VBoxManage controlvm "$VM" poweroff >/dev/null 2>&1; sleep 5
 }
 
+have() { compgen -G "$RUNS_DIR/$1__$2__*.zip" >/dev/null; }   # package already collected: restart-safe
 for rep in $(seq 1 "$REPS"); do
     tag="pair${rep}${ATOMIC:+a}"
     echo "### $tag clean twin"
-    if prep; then background "$tag-clean"; finish clean "${tag}_background" "" "paired clean twin $tag: background admin activity only, network unplugged, Defender on"; fi
+    if have clean "${tag}_background"; then :; elif prep; then background "$tag-clean"; finish clean "${tag}_background" "" "paired clean twin $tag: background admin activity only, network unplugged, Defender on"; fi
     for it in "${items[@]}"; do
+        have attack "${tag}_$it" && continue
         echo "### $tag $it"
         prep || { echo "VM did not start"; continue; }
         if [[ -n "${ATOMIC:-}" ]]; then
