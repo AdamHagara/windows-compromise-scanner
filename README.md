@@ -58,18 +58,18 @@ one step.
 
 ## Results
 
-Model v1.6, cross-validated: each test fold holds out a whole data source together with its clean
+Model v1.7, cross-validated: each test fold holds out a whole data source together with its clean
 machines, so every number below comes from machines the model did not train on. About 2,900 attack
-recordings, 46 whole attacked computers, 44 clean computers.
+recordings, 50 whole attacked computers, 54 clean computers.
 
 | | Result |
 |---|---|
-| Attacked computers flagged (UNCLEAR or COMPROMISED) | 35 of 46 (38 of 46 with the insufficient-audit-data floor) |
-| Attacked computers called COMPROMISED | 17 of 46 |
-| Clean computers called COMPROMISED | 0 of 44 |
-| Clean computers called UNCLEAR | 7 of 44 |
-| F1, whole attacked computers vs clean computers (UNCLEAR or worse) | 0.80 |
-| F1, all attack recordings vs clean machines and time windows (UNCLEAR or worse) | 0.67 |
+| Attacked computers flagged (UNCLEAR or COMPROMISED) | 32 of 50 (the insufficient-audit-data floor is applied on top at scan time) |
+| Attacked computers called COMPROMISED | 14 of 50 |
+| Clean computers called COMPROMISED | 0 of 54 |
+| Clean computers called UNCLEAR | 4 of 54 |
+| F1, whole attacked computers vs clean computers (UNCLEAR or worse) | 0.74 |
+| F1, all attack recordings vs clean machines and time windows (UNCLEAR or worse) | 0.74 |
 
 The numbers change with every model version and move by about two computers between runs with a different
 fold layout; docs/model.md keeps the history and docs/STATE.md the per-dataset numbers.

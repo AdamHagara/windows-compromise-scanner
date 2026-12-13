@@ -3,7 +3,27 @@
 Short handover for the next work session. Details: docs/model.md (model history), docs/DATA_SOURCES.md
 (datasets, licenses, rejected sources), docs/research-notes.md (ideas).
 
-## Current model: v1.6 (2026-12-12)
+## Current model: v1.7 (2026-12-13)
+
+v1.6 plus the GAMBiT dataset (IEEE DataPort, CC BY 4.0): one attacked-network fold, the attacked hosts cut at the
+first attacker command, their own pre-attack logs added as clean machines (`out_G`, `metrics_G.md`). 10 folds.
+
+| | v1.6 model + guns | v1.7 model + guns (shipped) |
+|---|---|---|
+| Clean machines COMPROMISED | 0 / 44 | 0 / 54 |
+| Clean machines UNCLEAR or worse | 7 / 44 | 4 / 54 |
+| Attacked hosts UNCLEAR or worse | 35 / 46 | 32 / 50 |
+| Attacked hosts COMPROMISED | 17 / 46 | 14 / 50 |
+| F1 hosts (UNCLEAR+) | 0.80 | 0.74 |
+| F1 samples (UNCLEAR+) | 0.67 | 0.74 |
+| Pooled CV AUC / train AUC (gap) | 0.852 / 0.904 (0.052) | 0.856 / 0.903 (0.047) |
+
+- The sets differ (GAMBiT adds 4 attacked and 10 clean hosts, of which the attacked ones are hard: 1 of 4 flagged
+  held out), so the rows are not paired. Gates passed: no clean machine COMPROMISED, gap smaller, CV AUC higher.
+  Trade-off: fewer false alarms on clean machines (16 % -> 7 % at UNCLEAR) at the cost of fewer whole attacked hosts flagged.
+- GAMBiT fold AUC 0.903. Shipped thresholds: UNCLEAR 0.8864, COMPROMISED 0.9986, guns re-finalized (198 kept, 8 dropped for clean hits).
+
+## Previous model: v1.6 (2026-12-12)
 
 v1.5 plus eight DEDALE workstations (Winlogbeat, simulated users) as clean machines. Same 9 folds as v1.5; the
 DEDALE clients are spread over the folds as held-out clean machines (`out_E`, `metrics_E.md`).
