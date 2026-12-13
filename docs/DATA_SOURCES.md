@@ -86,6 +86,16 @@ events or text from the datasets.
 
 Python dependencies (evtx, pySigma, PyYAML, scikit-learn for training) keep their own licenses.
 
+## Dataset leads checked 2026-12-13 (from a list of general suggestions)
+
+| Lead | Outcome |
+|---|---|
+| arXiv 2606.18190, "Multi-Source Cybersecurity Logs: An ATT&CK-Labeled Dataset and SLM Evaluation" | Windows 10/11 PCs and VMs, Sysmon + Windows Event Logs via Winlogbeat as JSON per 20-minute session; 870 sessions (800 benign, human-performed by the authors without strict scripts; 70 attack, two-person runs of 50 scenarios, real tools such as Revenge-RAT and rclone), about 2.3 M events, ATT&CK technique labels. The most useful lead found so far (short attack sessions inside human-generated normal activity), but neither the paper nor its HTML names a download location; the paper is CC BY 4.0, no data licence stated. Next step if wanted: ask the authors (University of Dhaka / University of Alabama). Not used. |
+| AIT Log Data Set v2 (Zenodo 5789064) | Ubuntu 20.04 testbeds (Apache, auth, DNS, VPN, audit, Suricata, syslog), no Windows event logs. Rejected. |
+| SHIELD ("Systematic Hub for Intrusion Event and Log Datasets") | No such hub found; a search returns only an unrelated LLM host-IDS framework named SHIELD. COMIDDS (fkie-cad.github.io/COMIDDS) is the maintained survey and lists the datasets already used here (COMISET, DEDALE, ATLASv2). |
+| Cybersecurity Dataset Observatory | Network-traffic catalogue (Zeek, flows, CSV), not host logs. Not useful. |
+| LANL, CIC-IDS2017/2018, ADFA-WD, BETH, Loghub | Anonymised, network-only, syscall traces, Linux honeypot and non-security logs respectively; rejected earlier or not Windows event logs. |
+
 ## Notes
 
 - EVTX-ATTACK-SAMPLES is GPL-3.0. No files from it are included here; it was used to write and test rules
