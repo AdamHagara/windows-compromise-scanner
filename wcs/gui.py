@@ -49,10 +49,9 @@ class App:
         self.intro.pack(anchor="w", fill="x")
         tk.Label(self.intro, text="Checks this computer's Windows event logs for signs of an attack, shows a short "
                                   "summary and writes a detailed report.", font=(FONT, 10), bg="white",
-                 justify="left", wraplength=px(root, WRAP)).pack(anchor="w", pady=(4, 10))
-        tk.Label(self.intro, text="It only reads the logs. It changes nothing on this computer and sends nothing "
-                                  "over the internet. Takes a few minutes.", font=(FONT, 9), bg="white",
-                 justify="left", wraplength=px(root, WRAP)).pack(anchor="w", pady=(0, 18))
+                 justify="left", wraplength=px(root, WRAP)).pack(anchor="w", pady=(4, 4))
+        tk.Label(self.intro, text="Takes a few moments.", font=(FONT, 9), bg="white",
+                 justify="left").pack(anchor="w", pady=(0, 18))
 
         self.start = ttk.Button(f, text="Start", style="Big.TButton", command=self.go)
         self.start.pack(anchor="w")
