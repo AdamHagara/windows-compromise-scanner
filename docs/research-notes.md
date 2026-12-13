@@ -216,3 +216,37 @@ Sources: TabArena living benchmark (arXiv 2506.16791, 2025-2026, https://arxiv.o
 
 Recommended order: G1 + G4 first (they make every later comparison trustworthy), then G5, G3, G2, G6;
 G7/G8 as one-off experiments.
+
+---
+
+## 6. IEEE Xplore pass (2026-12-13, via institutional access)
+
+Searched IEEE Xplore (full text via the university network) for host-based detection from Windows event logs /
+Sysmon, log-window and sequence models, and downloadable host-log datasets. About 25 papers were read at
+abstract/method level; PDFs are kept locally only (not in this repo). Honest summary: **IEEE has almost no
+downloadable Windows host-log data with benign + attack**; most papers use a self-made, unreleased dataset.
+
+### 6.1 Methods worth trying
+
+| Idea | Source | Why it matters for us | Effort |
+|---|---|---|---|
+| **Per-log self-supervised next-token model, alert = max anomaly score in a rolling 10-minute window** | Windows Event Log NLP + transformer, ICMCIS 2021 (doi 10.1109/ICMCIS52405.2021.9486307) | Directly addresses "short attack lost in a long log": the host score is the max over short windows, not an average over the whole log. Trained on the benign logs of the machines, cross-entropy per event as anomaly score; event text tokenised word-by-word, IP octets split, timestamps bucketed. Reported near-perfect precision/recall on an emulated network (39 Windows hosts, EternalBlue + botnet), so treat as optimistic. | medium |
+| **Window-level max aggregation for our GBT**: score fixed windows (e.g. 10 min / 200 events) and take host score = max (or top-k mean) of window scores, next to the whole-host features | same paper; ProblemChild idea in section 2.2 | Cheap first step before any neural model; reuses existing features per window. Needs per-window labels = attack-time windows only. | low-medium |
+| **Privilege Transition Graph**: score short time-ordered logon paths (4624/4648/4672) by per-identity rarity, global Markov sequence abnormality, propagation index | PTG, 2026 (doi n/a in notes; IEEE 11633950) | Lateral-movement signal from Security logs only, no Sysmon needed; Markov-chain abnormality over logon-type sequences is a small, pure-Python feature. | low-medium |
+| **Command-line tokenised into semantic patterns** (lightweight, no pretraining) | Detecting LOLBins Abuse Using Pattern Recognition, 2026 (IEEE 11819939); LOLWTC word-embedding CNN 2023 (IEEE 10262997) | Supports section 2.7: pattern tokens ("encoded-arg", "url", "base64", "download-cradle") as features beat per-binary hand engineering. | low |
+| **Rule-filtered provenance graph**: filter Sysmon with open Sysmon-modular/Sigma rules first, only then build the graph | GAT + spectral features, IEEE TDSC 2026 (IEEE 11535000) | Confirms our approach (rules as a filter before ML). Reports 0.36 % FPR on its own CALDERA data. Graph model itself not recommended (see section 3). | - |
+| **Benign-activity emulator for hard negatives**: AutoItX scripts driving browsers, native apps, file operations | Profile-Agnostic User Activity Emulator for Windows Malware Sandboxes, 2026 (IEEE 11780167; demo https://its.id/user_behaviour_demo) | Another option, besides LMDG, to generate lived-in clean activity on the lab VM. | medium |
+
+### 6.2 Datasets mentioned in the IEEE papers
+
+| Dataset | Access | Verdict |
+|---|---|---|
+| CSU Ransomware Data (CSCRC-SCREED), 413 k Sysmon events as 19 pre-computed features, 302 k benign / 111 k ransomware | GitHub `CSCRC-SCREED/CSURansomware-Data` returned 404 on 2026-12-13 | Features only, ransomware only, link dead. Not usable. |
+| Kellect4APT (used by "Apt Shield", IEEE 11794355) | No source found by GitHub search; the paper gives no link | Unverified. Not usable until a download location is found. |
+| MSL-DeepAPT multi-source set (Windows Security 450 GB, NetFlow, EDR, CloudTrail) | Paper says "released dataset" but gives no link | Unverified. Likely not usable. |
+| TDSC 2026 CALDERA Sysmon graphs (IEEE 11535000) | "Supplementary downloadable material" at doi 10.1109/TDSC.2026.3695911 (IEEE login/VPN only) | Possible: raw Sysmon of APT29 / APT3 / exfiltration runs, but 4 attack scenarios only and graph-oriented; check later if more attack data is needed. |
+| CyberVAN emulated network (ICMCIS 2021 paper) | Not released | No. |
+| Atomic Red Team command-line sets | github.com/redcanaryco/atomic-red-team | Already known; attack-side only. |
+
+No new benign-heavy Windows host dataset was found on IEEE. Clean data remains the bottleneck; the better routes
+stay COMISET, GAMBiT E02P01 and scripted benign activity (LMDG / the emulator above).
