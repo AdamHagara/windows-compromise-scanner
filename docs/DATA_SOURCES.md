@@ -103,3 +103,10 @@ Python dependencies (evtx, pySigma, PyYAML, scikit-learn for training) keep thei
   and to train the model.
 - For datasets whose repository states no license, only the data was used locally for training and
   testing; nothing from them is redistributed.
+
+## GAMBiT participants checked (2026-12-13)
+
+- E02P01: used (attacked hosts after the first attacker command, pre-attack logs as clean machines).
+- E02P32: used in a candidate model; only the domain controller was reached through RDP, few attacked events (see docs/STATE.md).
+- E01P01 (experiment 1, 42 GB): contains pcaps, Zeek/Security Onion sensor data, Kali logs and exfiltrated files, but no
+  Windows host event logs. Not usable for this model.
