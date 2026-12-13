@@ -41,6 +41,14 @@ four pre-attack hosts as clean machines) and 11 valid lab-VM attack twins with 3
   twins stay NO SIGNS. Window-level scoring is the open question for them.
 - The E02P32 attacker only used a domain controller (RDP at 16:18 EST); its logs add one attacked host with few events.
 
+## Window-level model with the valid lab-VM pairs (2026-12-13), not deployed
+
+`training/window_model.py` on `out_H` folds (5-minute windows, leave-chain-out for the pairs, max/p90 thresholds from clean
+machines of other folds). Within the lab VM the windows separate perfectly (leave-chain-out window AUC 0.999), but the
+package maxima (0.96-0.99) sit below the clean-machine thresholds: 0 of 11 pair packages UNCLEAR, 11 of 58 clean machines
+flagged at the p90 level, 1 COMPROMISED. The window score learns the VM image, not the attack; same conclusion as the
+earlier window-max probe. Not deployed.
+
 ## Previous model: v1.6 (2026-12-12)
 
 v1.5 plus eight DEDALE workstations (Winlogbeat, simulated users) as clean machines. Same 9 folds as v1.5; the
