@@ -23,6 +23,24 @@ first attacker command, their own pre-attack logs added as clean machines (`out_
   Trade-off: fewer false alarms on clean machines (16 % -> 7 % at UNCLEAR) at the cost of fewer whole attacked hosts flagged.
 - GAMBiT fold AUC 0.903. Shipped thresholds: UNCLEAR 0.8864, COMPROMISED 0.9986, guns re-finalized (198 kept, 8 dropped for clean hits).
 
+## Candidate v1.8 (GAMBiT E02P32 + valid lab-VM pairs), not shipped (2026-12-13)
+
+`out_H`, `metrics_H.md`: v1.7 data plus GAMBiT participant E02P32 (attacked domain controller after the first RDP login,
+four pre-attack hosts as clean machines) and 11 valid lab-VM attack twins with 3 clean twins (Defender on).
+
+| | v1.7 model + guns | candidate model + guns |
+|---|---|---|
+| Clean machines COMPROMISED | 0 / 54 | 1 / 58 (pre-attack E02P32 domain controller) |
+| Clean machines UNCLEAR or worse | 4 / 54 | 7 / 58 |
+| Attacked hosts UNCLEAR or worse | 32 / 50 | 41 / 62 |
+| Pooled CV AUC / train AUC (gap) | 0.856 / 0.903 (0.047) | 0.848 / 0.897 (0.049) |
+
+- Gate failed (a clean machine COMPROMISED, CV AUC lower), so v1.7 stays shipped.
+- Held-out lab-VM pairs fold AUC 0.27: the scripted chains on a lived-in VM with Defender on are not separable from the
+  clean twin's admin activity by the aggregated features (the clean twin runs the same background load). 8 of 11 attack
+  twins stay NO SIGNS. Window-level scoring is the open question for them.
+- The E02P32 attacker only used a domain controller (RDP at 16:18 EST); its logs add one attacked host with few events.
+
 ## Previous model: v1.6 (2026-12-12)
 
 v1.5 plus eight DEDALE workstations (Winlogbeat, simulated users) as clean machines. Same 9 folds as v1.5; the

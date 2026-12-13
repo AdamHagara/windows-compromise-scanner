@@ -294,6 +294,17 @@ def jobs():
             files = sorted(str(f) for f in (groot / "pre" / h).glob("*.jsonl.gz"))
             if files:
                 J.append(("benign_gambit-" + h, f"gambit-{h}", 0, "otrf", files, 0, 1))
+    # GAMBiT E02P32: another participant on the same network. Only the domain controller was reached by the attacker
+    # (RDP from 2025-02-02 16:18 EST); its later logs are the attacked host, four hosts before that are clean machines.
+    g2 = D / "gambit_x32"
+    if g2.exists():
+        files = sorted(str(f) for f in (g2 / "post" / "site-dc").glob("*.jsonl.gz"))
+        if files:
+            J.append(("gambit", "gambit-p32-site-dc", 1, "otrf", files, 0, 1))
+        for h in ("site-dc", "site-mail", "it-win10-1", "dev-win10-1"):
+            files = sorted(str(f) for f in (g2 / "pre" / h).glob("*.jsonl.gz"))
+            if files:
+                J.append(("benign_gambit-p32-" + h, f"gambit-p32-{h}", 0, "otrf", files, 0, 1))
     # Lab-VM pairs (vm/run-pairs.sh): one attack package per directory; the clean twins are baseline/labvm-pairN
     proot = D / "labvm_pairs"
     if proot.exists():
