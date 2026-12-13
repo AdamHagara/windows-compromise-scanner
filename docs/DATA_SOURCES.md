@@ -20,7 +20,7 @@ train and test the model (`wcs/data/model.json`) and to test the rules.
 | [Boss of the SOC v2](https://github.com/splunk/botsv2) (attack-only set) and [v3](https://github.com/splunk/botsv3) | Splunk | CC0 1.0 | whole Windows hosts of one simulated company: 7 attacked (PowerShell Empire, hdoor.exe backdoor and other attacker activity seen in their own logs) and 9 clean workstations. [Boss of the SOC v1](https://github.com/splunk/botsv1) (CC0): two attacked hosts (Cerber ransomware victim, attacked web server); its ~1,760 other hosts are generated servers and are not used. Read from the pre-indexed Splunk buckets with `training/bots_pass.py` and `training/bots_convert.py`, without Splunk. Cite: Splunk, "Boss of the SOC" datasets v2 (2017) and v3 (2018) |
 
 Our own clean recordings (not published): a Windows 11 lab VM (install, apps, user and admin work, updates),
-a GitHub Actions Windows runner, and own computers of the author collected with the WCS collector (clean-pc-1).
+a GitHub Actions Windows runner, and two additional own computers of the author collected with the WCS collector (clean-pc-1, clean-pc-2).
 
 Planned, not used in the current model:
 

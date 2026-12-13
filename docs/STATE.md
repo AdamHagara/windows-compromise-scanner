@@ -18,7 +18,7 @@ DEDALE clients are spread over the folds as held-out clean machines (`out_E`, `m
 | F1 samples (UNCLEAR+) | 0.63 | 0.66 | 0.64 | 0.67 |
 | Pooled CV AUC / train AUC (gap) | 0.83 / 0.90 (0.07) | | 0.85 / 0.90 (0.05) | |
 
-- Held-out: all 8 DEDALE clients and both new own computers are NO SIGNS. Clean UNCLEAR+ machines: bots2 (4),
+- Held-out: all 8 DEDALE clients and both additional own computers are NO SIGNS. Clean UNCLEAR+ machines: bots2 (4),
   bots3-jwortos-l, github-runner, lab-vm. The share of clean machines at UNCLEAR rose from 11 % to 16 %
   (thresholds are recomputed from CV every run; fold-layout noise is about +-2 hosts).
 - Train fit: 41 / 46 hosts UNCLEAR+ and 24 / 46 COMPROMISED (no guns); held out 25 / 46 and 6 / 46.
@@ -38,7 +38,7 @@ train.py folds.
 - Audit coverage of the 11 missed hosts: all log process creation. The six ATLASv2 scenarios have Sysmon 1 (36-74 events)
   and 4688 without command lines (180-390), 20-35 minute captures; apt29 day2 scranton has 102, apt3 it001 has 42. Only
   three OTRF excerpts are tiny: apt29 day1 utica 18, apt29 day2 nashua 12, apt3 empire acct001 14 process creations. The
-  shortest clean machine has 45 (win11-client), the own computers 78 and 157. So "key events not logged" explains 3 of 11.
+  shortest clean machine has 45 (win11-client), the two own computers 78 and 157. So "key events not logged" explains 3 of 11.
 - Shipped: `MIN_PROCESS_EVENTS = 25` in `wcs/ml.py`. Fewer process-creation events than that cannot give NO SIGNS: the
   verdict becomes UNCLEAR ("insufficient audit data", shown in CLI and report). `training/coverage_eval.py`: 3 attacked hosts
   lifted (hosts UNCLEAR+ 35 -> 38 / 46), 0 clean machines affected (0 / 44 below 25), COMPROMISED counts unchanged. The
@@ -171,7 +171,7 @@ training clean machines).
 | Extracted records (rules + Sigma per event, cache) | `~/Claude/datasets/rec` (~13M events) |
 | Training runs | `~/Claude/datasets/out_*`, metrics in `~/Claude/datasets/metrics_*.md` |
 | COMISET, ATLASv2 raw + converted | `~/Claude/datasets/comiset`, `~/Claude/datasets/atlasv2` (symlinked into train/) |
-| Clean PCs of the author | `~/Downloads/wcs_logs_collector.zip` (clean-pc-1), `~/Claude/datasets/wcs_logs_collector.zip` (clean-pc-2) |
+| Clean PCs of the author (clean-pc-1, clean-pc-2) | collector ZIPs kept outside the repository (names in a private note) |
 
 Layout of `~/Claude/datasets/train`: `EVTX-ATTACK-SAMPLES`, `EVTX-to-MITRE-Attack`, `hayabusa-sample-evtx`,
 `atomic-evtx`, `Security-Datasets` (OTRF repo) -> `otrf_x`, `otrf_campaigns` (`training/otrf_prep.py`),

@@ -79,7 +79,7 @@ fold layout; docs/model.md keeps the history and docs/STATE.md the per-dataset n
 - A short intrusion on a lived-in PC can come back NO SIGNS (lab-VM Atomic and scripted chains: see docs/STATE.md). Logs with fewer than 25 process-creation events are reported as UNCLEAR (insufficient audit data).
 
 - Clean machines: lab VMs, university lab PCs (COMISET), company workstations (Splunk BOTS), a GitHub
-  Actions runner, two own computers and eight simulated workstations from the DEDALE testbed. Logs from more everyday PCs would help most.
+  Actions runner, two additional own computers and eight simulated workstations from the DEDALE testbed. Logs from more everyday PCs would help most.
 - A clean result from incomplete logs (no Sysmon, no process auditing) means little; the report lists
   what is missing.
 

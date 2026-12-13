@@ -53,7 +53,7 @@ FOLDS = [
     ("Lab-VM pairs", "labvm-pair"),            # attack twins and clean twins of the same lab VM (vm/run-pairs.sh)
 ]
 _ENV = __import__("os").environ
-# Sources left out of a run: comma-separated prefixes of "source/recording" (e.g. "bots/bots1-,benign_clean-pc-1")
+# Sources left out of a run: comma-separated prefixes of "source/recording" (e.g. "bots/bots1-,benign_<machine>")
 EXCLUDE = tuple(x for x in _ENV.get("WCS_EXCLUDE", "").split(",") if x)
 # Splunk attack_data logs of 20 MB or more are merged into their recordings only when WCS_SPLUNK_BIG=1
 SPLUNK_BIG = bool(int(_ENV.get("WCS_SPLUNK_BIG", "0")))
